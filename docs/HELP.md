@@ -1,6 +1,6 @@
 # Taktbuch help
 
-Taktbuch tracks your time account, vacation and activities. Everything stays in your browser, nothing is sent to a server. This help is part of the file and works offline.
+Taktbuch tracks your time account, vacation and activities. In the local version (a single HTML file) everything stays in your browser, nothing is sent to a server. In Taktbuch Online your data is stored on the server and available on all your devices (section "Taktbuch Online"). This help is part of the app and works offline.
 
 ## The day in brief
 
@@ -45,7 +45,7 @@ In the **Calendar** pick a brush (vacation, half vacation, time off in lieu, bus
 - **Vacation and account:** vacation days, 24 Dec and 31 Dec, expiry, long-term account, cap. Changes apply from a date, earlier periods keep their rules. The job change wizard starts here.
 - **Salary:** inputs for the salary view and the payday.
 - **Recording:** activity columns, work location, overtime payout, business trip (customer and place).
-- **General:** display and rounding of times.
+- **General:** display and rounding of times, appearance (light, dark, automatic) and accent color.
 - **Data:** backup, restore, Excel import, automatic backup, version and updates.
 
 ## Job change
@@ -60,9 +60,22 @@ These are off by default and switched on under Settings, Recording. **Work locat
 
 ## Backup and updates
 
-Your data lives only in this browser. Save a backup regularly under Settings, Data. In Chrome and Edge you can pick a folder there for the **automatic backup** (for example in OneDrive). Taktbuch keeps the latest files and leaves other files in the folder alone.
+In the local version your data lives only in this browser. Save a backup regularly under Settings, Data. In Chrome and Edge you can pick a folder there for the **automatic backup** (for example in OneDrive). Taktbuch keeps the latest files and leaves other files in the folder alone.
 
-When an **update** is available a notice appears at the top. "Install" overwrites the file you currently have open, after confirmation. Save a backup first, do not rename the file and do not move it.
+When an **update** of the local version is available a notice appears at the top. "Install" overwrites the file you currently have open, after confirmation. Save a backup first, do not rename the file and do not move it.
+
+
+## Taktbuch Online
+
+Taktbuch is also available as an **online version** on a server. You sign in with e-mail address, password and the code from an authenticator app, and your data is available on all your devices. Accounts are by invitation only. Some parts of the online version (sign-in page, account page, sync display) are currently in German only.
+
+At the first sign-in you set up the authenticator app (e.g. Microsoft Authenticator or Aegis) and get ten **recovery codes**. Keep them safe: each one replaces the code from the app once, if your phone is not at hand. If you forgot your password, the sign-in page sends you a link by e-mail; to set a new password you also need the code from the app or a recovery code.
+
+A dot at the top shows the **sync** state: everything synced, saving, or saved only in this browser because you are offline or signed out. Without a connection you keep working as usual. Changes stay in this browser meanwhile and are sent as soon as the server is reachable again. If two devices change the same entry, the change sent last wins.
+
+On the **account** page (Konto) you change password and e-mail address, renew the recovery codes, sign out single devices, export your data or delete the account. **Signing out** (Abmelden) deletes the copy in this browser; if changes have not been sent yet, Taktbuch asks first.
+
+**Switching between local and online:** save a backup in one version (Settings, Data; online also on the account page, export) and restore it in the other under Settings, Data, Restore backup. The online version shows no update notices, the server always delivers the current version.
 
 
 ## Language, report a problem

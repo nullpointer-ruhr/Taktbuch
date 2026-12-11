@@ -1,7 +1,7 @@
 {
   "de": {
     "title": "Hilfe zu Taktbuch",
-    "intro": "Taktbuch führt dein Zeitkonto, deinen Urlaub und deine Tätigkeiten. Alles liegt in deinem Browser, nichts wird an einen Server gesendet. Diese Hilfe ist Teil der Datei und funktioniert offline.",
+    "intro": "Taktbuch führt dein Zeitkonto, deinen Urlaub und deine Tätigkeiten. In der lokalen Version (eine HTML-Datei) liegt alles in deinem Browser, nichts wird an einen Server gesendet. In Taktbuch Online liegen die Daten auf dem Server und sind auf allen deinen Geräten da (Abschnitt „Taktbuch Online“). Diese Hilfe ist Teil der App und funktioniert offline.",
     "sections": [
       {
         "h": "Der Tag in Kürze",
@@ -28,7 +28,7 @@
       },
       {
         "h": "Einstellungen im Überblick",
-        "li": ["**Arbeitszeit:** Soll pro Tag (mit Änderungen ab Datum), Pausenregel, Bundesland für Feiertage.", "**Urlaub und Konto:** Urlaubstage, 24.12. und 31.12., Verfall, Langzeitkonto, Kappung. Änderungen gelten ab einem Datum, frühere Zeiträume behalten ihre Regeln. Hier startet auch der Jobwechsel-Assistent.", "**Gehalt:** Angaben für die Gehaltsansicht und den Zahltag.", "**Erfassung:** Spalten der Tätigkeiten, Arbeitsort, Auszahlung von Überstunden, Dienstreise (Kunde und Ort).", "**Allgemein:** Anzeige und Rundung der Zeiten.", "**Daten:** Sicherung, Wiederherstellung, Excel-Import, automatische Sicherung, Version und Updates."]
+        "li": ["**Arbeitszeit:** Soll pro Tag (mit Änderungen ab Datum), Pausenregel, Bundesland für Feiertage.", "**Urlaub und Konto:** Urlaubstage, 24.12. und 31.12., Verfall, Langzeitkonto, Kappung. Änderungen gelten ab einem Datum, frühere Zeiträume behalten ihre Regeln. Hier startet auch der Jobwechsel-Assistent.", "**Gehalt:** Angaben für die Gehaltsansicht und den Zahltag.", "**Erfassung:** Spalten der Tätigkeiten, Arbeitsort, Auszahlung von Überstunden, Dienstreise (Kunde und Ort).", "**Allgemein:** Anzeige und Rundung der Zeiten, Darstellung (hell, dunkel, automatisch) und Akzentfarbe.", "**Daten:** Sicherung, Wiederherstellung, Excel-Import, automatische Sicherung, Version und Updates."]
       },
       {
         "h": "Jobwechsel",
@@ -40,7 +40,11 @@
       },
       {
         "h": "Sicherung und Updates",
-        "p": ["Deine Daten liegen nur in diesem Browser. Speichere deshalb regelmäßig eine Sicherung unter Einstellungen, Daten. In Chrome und Edge kannst du dort einen Ordner für die **automatische Sicherung** wählen (zum Beispiel in OneDrive). Taktbuch behält die letzten Dateien und lässt andere Dateien im Ordner in Ruhe.", "Bei einem **Update** erscheint oben ein Hinweis. „Installieren“ überschreibt die Datei, die du gerade geöffnet hast, nach Bestätigung. Speichere vorher eine Sicherung, benenne die Datei nicht um und verschiebe sie nicht."]
+        "p": ["In der lokalen Version liegen deine Daten nur in diesem Browser. Speichere deshalb regelmäßig eine Sicherung unter Einstellungen, Daten. In Chrome und Edge kannst du dort einen Ordner für die **automatische Sicherung** wählen (zum Beispiel in OneDrive). Taktbuch behält die letzten Dateien und lässt andere Dateien im Ordner in Ruhe.", "Bei einem **Update** der lokalen Version erscheint oben ein Hinweis. „Installieren“ überschreibt die Datei, die du gerade geöffnet hast, nach Bestätigung. Speichere vorher eine Sicherung, benenne die Datei nicht um und verschiebe sie nicht."]
+      },
+      {
+        "h": "Taktbuch Online",
+        "p": ["Taktbuch gibt es auch als **Online-Version** auf einem Server. Du meldest dich mit E-Mail-Adresse, Passwort und dem Code aus einer Authenticator-App an und hast deine Daten auf allen Geräten. Ein Konto gibt es nur auf Einladung.", "Beim ersten Anmelden richtest du die Authenticator-App ein (z. B. Microsoft Authenticator oder Aegis) und bekommst zehn **Recovery-Codes**. Bewahre sie sicher auf: Jeder ersetzt einmal den Code aus der App, wenn das Handy fehlt. Bei „Passwort vergessen“ kommt ein Link per Mail; für das neue Passwort brauchst du zusätzlich den Code aus der App oder einen Recovery-Code.", "Oben zeigt ein Punkt die **Synchronisation**: „Synchronisiert“, „Speichert …“, „Offline · lokal gesichert“ oder „Abgemeldet · lokal gesichert“. Ohne Verbindung arbeitest du normal weiter. Die Änderungen liegen so lange in diesem Browser und werden übertragen, sobald der Server wieder erreichbar ist. Ändern zwei Geräte denselben Eintrag, gilt die zuletzt übertragene Änderung.", "Unter **Konto** änderst du Passwort und E-Mail-Adresse, erneuerst die Recovery-Codes, meldest einzelne Geräte ab, exportierst deine Daten oder löschst das Konto. **Abmelden** löscht die Kopie in diesem Browser; sind noch Änderungen nicht übertragen, fragt Taktbuch vorher nach.", "**Wechsel zwischen lokal und online:** In der einen Version eine Sicherung speichern (Einstellungen, Daten; online auch Konto, Daten exportieren), in der anderen unter Einstellungen, Daten die Sicherung einlesen. Die Online-Version zeigt keine Update-Hinweise, der Server liefert immer die aktuelle Version."]
       },
       {
         "h": "Sprache, Problem melden",
@@ -50,7 +54,7 @@
   },
   "en": {
     "title": "Taktbuch help",
-    "intro": "Taktbuch tracks your time account, vacation and activities. Everything stays in your browser, nothing is sent to a server. This help is part of the file and works offline.",
+    "intro": "Taktbuch tracks your time account, vacation and activities. In the local version (a single HTML file) everything stays in your browser, nothing is sent to a server. In Taktbuch Online your data is stored on the server and available on all your devices (section \"Taktbuch Online\"). This help is part of the app and works offline.",
     "sections": [
       {
         "h": "The day in brief",
@@ -77,7 +81,7 @@
       },
       {
         "h": "Settings overview",
-        "li": ["**Working time:** daily target (changes from a date), break rule, state for public holidays.", "**Vacation and account:** vacation days, 24 Dec and 31 Dec, expiry, long-term account, cap. Changes apply from a date, earlier periods keep their rules. The job change wizard starts here.", "**Salary:** inputs for the salary view and the payday.", "**Recording:** activity columns, work location, overtime payout, business trip (customer and place).", "**General:** display and rounding of times.", "**Data:** backup, restore, Excel import, automatic backup, version and updates."]
+        "li": ["**Working time:** daily target (changes from a date), break rule, state for public holidays.", "**Vacation and account:** vacation days, 24 Dec and 31 Dec, expiry, long-term account, cap. Changes apply from a date, earlier periods keep their rules. The job change wizard starts here.", "**Salary:** inputs for the salary view and the payday.", "**Recording:** activity columns, work location, overtime payout, business trip (customer and place).", "**General:** display and rounding of times, appearance (light, dark, automatic) and accent color.", "**Data:** backup, restore, Excel import, automatic backup, version and updates."]
       },
       {
         "h": "Job change",
@@ -89,7 +93,11 @@
       },
       {
         "h": "Backup and updates",
-        "p": ["Your data lives only in this browser. Save a backup regularly under Settings, Data. In Chrome and Edge you can pick a folder there for the **automatic backup** (for example in OneDrive). Taktbuch keeps the latest files and leaves other files in the folder alone.", "When an **update** is available a notice appears at the top. \"Install\" overwrites the file you currently have open, after confirmation. Save a backup first, do not rename the file and do not move it."]
+        "p": ["In the local version your data lives only in this browser. Save a backup regularly under Settings, Data. In Chrome and Edge you can pick a folder there for the **automatic backup** (for example in OneDrive). Taktbuch keeps the latest files and leaves other files in the folder alone.", "When an **update** of the local version is available a notice appears at the top. \"Install\" overwrites the file you currently have open, after confirmation. Save a backup first, do not rename the file and do not move it."]
+      },
+      {
+        "h": "Taktbuch Online",
+        "p": ["Taktbuch is also available as an **online version** on a server. You sign in with e-mail address, password and the code from an authenticator app, and your data is available on all your devices. Accounts are by invitation only. Some parts of the online version (sign-in page, account page, sync display) are currently in German only.", "At the first sign-in you set up the authenticator app (e.g. Microsoft Authenticator or Aegis) and get ten **recovery codes**. Keep them safe: each one replaces the code from the app once, if your phone is not at hand. If you forgot your password, the sign-in page sends you a link by e-mail; to set a new password you also need the code from the app or a recovery code.", "A dot at the top shows the **sync** state: everything synced, saving, or saved only in this browser because you are offline or signed out. Without a connection you keep working as usual. Changes stay in this browser meanwhile and are sent as soon as the server is reachable again. If two devices change the same entry, the change sent last wins.", "On the **account** page (Konto) you change password and e-mail address, renew the recovery codes, sign out single devices, export your data or delete the account. **Signing out** (Abmelden) deletes the copy in this browser; if changes have not been sent yet, Taktbuch asks first.", "**Switching between local and online:** save a backup in one version (Settings, Data; online also on the account page, export) and restore it in the other under Settings, Data, Restore backup. The online version shows no update notices, the server always delivers the current version."]
       },
       {
         "h": "Language, report a problem",
