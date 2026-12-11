@@ -1,6 +1,6 @@
 # Hilfe zu Taktbuch
 
-Taktbuch führt dein Zeitkonto, deinen Urlaub und deine Tätigkeiten. Alles liegt in deinem Browser, nichts wird an einen Server gesendet. Diese Hilfe ist Teil der Datei und funktioniert offline.
+Taktbuch führt dein Zeitkonto, deinen Urlaub und deine Tätigkeiten. In der lokalen Version (eine HTML-Datei) liegt alles in deinem Browser, nichts wird an einen Server gesendet. In Taktbuch Online liegen die Daten auf dem Server und sind auf allen deinen Geräten da (Abschnitt „Taktbuch Online“). Diese Hilfe ist Teil der App und funktioniert offline.
 
 ## Der Tag in Kürze
 
@@ -45,7 +45,7 @@ Unter **Gehalt** siehst du die Gehaltsübersicht mit Gehaltserhöhung und Zahlta
 - **Urlaub und Konto:** Urlaubstage, 24.12. und 31.12., Verfall, Langzeitkonto, Kappung. Änderungen gelten ab einem Datum, frühere Zeiträume behalten ihre Regeln. Hier startet auch der Jobwechsel-Assistent.
 - **Gehalt:** Angaben für die Gehaltsansicht und den Zahltag.
 - **Erfassung:** Spalten der Tätigkeiten, Arbeitsort, Auszahlung von Überstunden, Dienstreise (Kunde und Ort).
-- **Allgemein:** Anzeige und Rundung der Zeiten.
+- **Allgemein:** Anzeige und Rundung der Zeiten, Darstellung (hell, dunkel, automatisch) und Akzentfarbe.
 - **Daten:** Sicherung, Wiederherstellung, Excel-Import, automatische Sicherung, Version und Updates.
 
 ## Jobwechsel
@@ -60,9 +60,22 @@ Diese Funktionen sind standardmäßig aus und werden unter Einstellungen, Erfass
 
 ## Sicherung und Updates
 
-Deine Daten liegen nur in diesem Browser. Speichere deshalb regelmäßig eine Sicherung unter Einstellungen, Daten. In Chrome und Edge kannst du dort einen Ordner für die **automatische Sicherung** wählen (zum Beispiel in OneDrive). Taktbuch behält die letzten Dateien und lässt andere Dateien im Ordner in Ruhe.
+In der lokalen Version liegen deine Daten nur in diesem Browser. Speichere deshalb regelmäßig eine Sicherung unter Einstellungen, Daten. In Chrome und Edge kannst du dort einen Ordner für die **automatische Sicherung** wählen (zum Beispiel in OneDrive). Taktbuch behält die letzten Dateien und lässt andere Dateien im Ordner in Ruhe.
 
-Bei einem **Update** erscheint oben ein Hinweis. „Installieren“ überschreibt die Datei, die du gerade geöffnet hast, nach Bestätigung. Speichere vorher eine Sicherung, benenne die Datei nicht um und verschiebe sie nicht.
+Bei einem **Update** der lokalen Version erscheint oben ein Hinweis. „Installieren“ überschreibt die Datei, die du gerade geöffnet hast, nach Bestätigung. Speichere vorher eine Sicherung, benenne die Datei nicht um und verschiebe sie nicht.
+
+
+## Taktbuch Online
+
+Taktbuch gibt es auch als **Online-Version** auf einem Server. Du meldest dich mit E-Mail-Adresse, Passwort und dem Code aus einer Authenticator-App an und hast deine Daten auf allen Geräten. Ein Konto gibt es nur auf Einladung.
+
+Beim ersten Anmelden richtest du die Authenticator-App ein (z. B. Microsoft Authenticator oder Aegis) und bekommst zehn **Recovery-Codes**. Bewahre sie sicher auf: Jeder ersetzt einmal den Code aus der App, wenn das Handy fehlt. Bei „Passwort vergessen“ kommt ein Link per Mail; für das neue Passwort brauchst du zusätzlich den Code aus der App oder einen Recovery-Code.
+
+Oben zeigt ein Punkt die **Synchronisation**: „Synchronisiert“, „Speichert …“, „Offline · lokal gesichert“ oder „Abgemeldet · lokal gesichert“. Ohne Verbindung arbeitest du normal weiter. Die Änderungen liegen so lange in diesem Browser und werden übertragen, sobald der Server wieder erreichbar ist. Ändern zwei Geräte denselben Eintrag, gilt die zuletzt übertragene Änderung.
+
+Unter **Konto** änderst du Passwort und E-Mail-Adresse, erneuerst die Recovery-Codes, meldest einzelne Geräte ab, exportierst deine Daten oder löschst das Konto. **Abmelden** löscht die Kopie in diesem Browser; sind noch Änderungen nicht übertragen, fragt Taktbuch vorher nach.
+
+**Wechsel zwischen lokal und online:** In der einen Version eine Sicherung speichern (Einstellungen, Daten; online auch Konto, Daten exportieren), in der anderen unter Einstellungen, Daten die Sicherung einlesen. Die Online-Version zeigt keine Update-Hinweise, der Server liefert immer die aktuelle Version.
 
 
 ## Sprache, Problem melden
