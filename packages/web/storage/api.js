@@ -279,6 +279,7 @@ const DB = (() => {
     async forget() {
       if (pending.size && !confirm('Einige Änderungen sind noch nicht auf dem Server und gehen beim Abmelden verloren. Trotzdem abmelden?')) return false;
       try { if (idb) idb.close(); indexedDB.deleteDatabase(idbName(org)); localStorage.removeItem('tb-org'); } catch (e) { }
+      await PWA.forget();
       return true;
     },
     _debug: () => ({ rev, pending: pending.size, rec: rec.size, state })
@@ -289,7 +290,7 @@ const DB = (() => {
 (() => {
   const ver = document.querySelector('#ver'); if (ver) ver.textContent = 'online';
   document.head.insertAdjacentHTML('beforeend', `<style>
-#tbSync,#tbKonto,#tbLogout{order:2}
+#tbSync,#tbInstall,#tbKonto,#tbLogout{order:2}
 #tbKonto{color:var(--ink);text-decoration:none;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sync{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);white-space:nowrap}
 .sync i{width:8px;height:8px;border-radius:50%;background:var(--pos);flex:none}
@@ -309,4 +310,57 @@ const DB = (() => {
       location.href = '/login';
     });
   }
+})();
+
+/* ---------- Installierbare App (PWA) ----------
+   Service Worker (/sw.js) anmelden: App startet auch ohne Netz aus der gespeicherten App-Seite und arbeitet mit
+   der lokalen Kopie weiter. Neue Version: Hinweis „Neu laden“ statt stillem Wechsel. Knopf „Installieren“, wenn der
+   Browser es anbietet (Chrome, Edge, Android; iOS: Anleitung auf der Konto-Seite). Abmelden räumt alles weg. */
+const PWA = (() => {
+  const sw = navigator.serviceWorker;
+  let reg = null, asked = false, installEv = null;
+
+  function updateBanner(worker) {
+    if (document.querySelector('#tbUpd')) return;
+    const at = document.querySelector('#banner'); if (!at) return;
+    at.insertAdjacentHTML('beforebegin', '<div id="tbUpd"><div class="banner"><span><b>Neue Version von Taktbuch.</b> Neu laden, um sie zu verwenden. Deine Daten bleiben erhalten.</span><button class="btn sm primary" id="tbUpdGo">Neu laden</button></div></div>');
+    document.querySelector('#tbUpdGo').addEventListener('click', () => { asked = true; worker.postMessage({ type: 'activate' }); });
+  }
+  /** Ein neuer Service Worker ist fertig installiert und wartet: Hinweis zeigen (nicht bei der ersten Installation). */
+  function watch(worker) {
+    if (!worker) return;
+    const check = () => { if (worker.state === 'installed' && sw.controller) updateBanner(worker); };
+    check(); worker.addEventListener('statechange', check);
+  }
+  async function register() {
+    if (!sw || !window.isSecureContext) return;
+    try { reg = await sw.register('/sw.js'); } catch (e) { return; }
+    watch(reg.waiting);
+    reg.addEventListener('updatefound', () => watch(reg.installing));
+    sw.addEventListener('controllerchange', () => { if (asked) { asked = false; location.reload(); } });
+    const check = () => { if (reg) reg.update().catch(() => { }); };
+    setInterval(check, 60 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  }
+  if (document.readyState === 'complete') register(); else window.addEventListener('load', register);
+
+  window.addEventListener('beforeinstallprompt', ev => {
+    ev.preventDefault(); installEv = ev;
+    const k = document.querySelector('#tbKonto');
+    if (!k || document.querySelector('#tbInstall')) return;
+    k.insertAdjacentHTML('beforebegin', '<button class="btn sm" id="tbInstall" title="Taktbuch als App mit eigenem Fenster und Symbol installieren">Installieren</button>');
+    document.querySelector('#tbInstall').addEventListener('click', async () => {
+      const e = installEv; installEv = null; document.querySelector('#tbInstall').remove();
+      if (e) { e.prompt(); try { await e.userChoice; } catch (x) { } }
+    });
+  });
+  window.addEventListener('appinstalled', () => { const b = document.querySelector('#tbInstall'); if (b) b.remove(); });
+
+  return {
+    /** Abmelden: gespeicherte App-Seite löschen und Service Worker abmelden (nächster Start nur mit Server). */
+    async forget() {
+      try { if (window.caches) for (const k of await caches.keys()) if (k.startsWith('taktbuch-')) await caches.delete(k); } catch (e) { }
+      try { if (sw) for (const r of await sw.getRegistrations()) await r.unregister(); } catch (e) { }
+    }
+  };
 })();

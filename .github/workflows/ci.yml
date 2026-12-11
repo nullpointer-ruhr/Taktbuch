@@ -57,6 +57,8 @@ jobs:
         run: python3 tests/online.py 2>&1 | tee -a /tmp/api-output.txt; exit ${PIPESTATUS[0]}
       - name: Ende-zu-Ende Verwaltung und Konto
         run: python3 tests/online_admin.py 2>&1 | tee -a /tmp/api-output.txt; exit ${PIPESTATUS[0]}
+      - name: Ende-zu-Ende installierbare App (PWA, Start ohne Netz, Update)
+        run: python3 tests/online_pwa.py 2>&1 | tee -a /tmp/api-output.txt; exit ${PIPESTATUS[0]}
       # Bekannte Sicherheitslücken in den Laufzeit-Abhängigkeiten (die ins Image gehen). Läuft auch nach
       # fehlgeschlagenen Tests; schlägt erst ab Schweregrad "high" fehl, darunter nur Hinweis im Log.
       - name: Abhängigkeiten prüfen (npm audit)

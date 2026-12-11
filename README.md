@@ -26,13 +26,14 @@ Always open the file in the same browser, otherwise your data is not there. Unde
 - **Second factor:** at the first sign-in you set up an authenticator app (e.g. Microsoft Authenticator or Aegis) and get ten recovery codes. Each code works once and replaces the app code if your phone is not at hand. Every sign-in needs password and code.
 - **Forgot password:** a link by e-mail, plus the code from the app or a recovery code.
 - **Account page:** change password and e-mail address, renew recovery codes, see and sign out devices, export your data, delete the account.
+- **Install as an app:** in Chrome and Edge (desktop and Android) with the "Install" button in the header, on iPhone and iPad in Safari via Share → "Add to Home Screen". The app then has its own icon and window and also starts without network.
 - **Sync:** a dot at the top shows whether everything is on the server. Without a connection you keep working; changes are kept in the browser and sent later. If two devices change the same entry, the change sent last wins.
 
 ### Data and security (Online)
 
 - Your data is stored in a PostgreSQL database on the operator's server. Each account's data is kept apart by the database itself (row-level security), in addition to the checks in the application.
 - Passwords are stored as Argon2id hashes. The second factor (TOTP) is mandatory, the TOTP secret is stored encrypted (AES-256-GCM). Sign-in links, sessions and recovery codes are only stored as hashes.
-- The browser keeps a local copy (IndexedDB) for working offline. **Signing out** deletes it.
+- The browser keeps a local copy (IndexedDB) for working offline, and a service worker keeps the app page, fonts and icons (never API responses). **Signing out** deletes both.
 - The export on the account page uses the format of the app backup and can be restored in the local version.
 
 ### Switching between local and online
@@ -51,7 +52,7 @@ Switch between English and German with **DE / EN** in the top right. On first st
 
 **Local version:** the app asks GitHub for the latest release at most once a day. Only the version number is requested, no data is sent. When a newer version exists, a banner appears at the top with a download button. Download the new file, save a backup under **Data**, then open the new file instead of the old one. Your data stays in the browser. If GitHub is not reachable, nothing happens.
 
-**Online:** no update check, the server always delivers the current version.
+**Online:** no update check, the server always delivers the current version. An open app shows "Reload" when a new version is available.
 
 ## Develop
 
@@ -113,6 +114,7 @@ Tests against a PostgreSQL database. **They empty the database** (schema `public
 TEST_DATABASE_URL=postgres://... npm test -w @taktbuch/api
 TEST_DATABASE_URL=postgres://... python3 tests/online.py         # needs TARGET=online build
 TEST_DATABASE_URL=postgres://... python3 tests/online_admin.py
+TEST_DATABASE_URL=postgres://... python3 tests/online_pwa.py        # installable app, start without network, update
 ```
 
 Operating details (servers, deployment) are not part of this repository.

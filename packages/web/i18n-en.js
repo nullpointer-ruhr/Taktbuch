@@ -249,4 +249,7 @@ window.ZW_EN = {
   /* Startdatum, Stichtage */
   'Liegt vor dem Startdatum <WD> #. Einträge an diesem Tag werden nicht gerechnet.': 'Before the start date <WD> #. Entries on this day are not counted.',
   'Bitte als Tag.Monat eingeben, z. B. #.': 'Please enter as day.month, e.g. #.',
+  /* Online: installierbare App */
+  'Neue Version von Taktbuch.': 'New version of Taktbuch.', 'Neu laden, um sie zu verwenden. Deine Daten bleiben erhalten.': 'Reload to use it. Your data is kept.', 'Neu laden': 'Reload',
+  'Taktbuch als App mit eigenem Fenster und Symbol installieren': 'Install Taktbuch as an app with its own window and icon',
 };

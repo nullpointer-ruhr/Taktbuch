@@ -549,6 +549,10 @@ const LOOK = (() => {
       const [a, soft] = cur.dark ? f[3] : f[2];
       r.style.setProperty('--accent', a); r.style.setProperty('--accent-soft', soft); r.style.setProperty('--accent-ink', cur.dark ? '#0C1319' : '#FFFFFF');
     }
+    /* Farbe der Titelleiste (installierte App, mobile Browser) folgt Akzentfarbe und Darstellung */
+    let tc = document.querySelector('meta[name="theme-color"]');
+    if (!tc) { tc = document.createElement('meta'); tc.name = 'theme-color'; document.head.appendChild(tc); }
+    tc.content = getComputedStyle(r).getPropertyValue('--accent').trim() || '#D9461C';
   }
   if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (cur) { const c = cur; cur = null; apply(c); } });
   try { const s = JSON.parse(localStorage.getItem('taktbuch-look')); if (s) apply(s); } catch (e) { }   // vor dem Laden der Daten, kein Aufblitzen

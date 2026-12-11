@@ -51,9 +51,9 @@ def check(name, cond):
     print(('OK   ' if cond else 'FAIL ') + name)
     if not cond: RESULT['ok'] = False
 
-def start_server():
-    """Startet die API und wartet, bis sie bereit ist."""
-    server = subprocess.Popen(API[:1] + [API[1] + 'main.ts'], env=ENV, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+def start_server(env=None):
+    """Startet die API und wartet, bis sie bereit ist. env: abweichende Umgebung (z. B. anderes WEB_DIR)."""
+    server = subprocess.Popen(API[:1] + [API[1] + 'main.ts'], env=env or ENV, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     for _ in range(60):
         try:
             urllib.request.urlopen(ORIGIN + '/readyz', timeout=1); return server

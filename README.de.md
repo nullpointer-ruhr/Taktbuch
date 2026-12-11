@@ -26,13 +26,14 @@ Wichtig: Immer im selben Browser und mit demselben Profil öffnen, sonst sind di
 - **Zweiter Faktor:** Beim ersten Anmelden richtest du eine Authenticator-App ein (z. B. Microsoft Authenticator oder Aegis) und bekommst zehn Recovery-Codes. Jeder Code funktioniert einmal und ersetzt den Code aus der App, wenn das Handy fehlt. Jede Anmeldung braucht Passwort und Code.
 - **Passwort vergessen:** Link per Mail, dazu der Code aus der App oder ein Recovery-Code.
 - **Konto-Seite:** Passwort und E-Mail-Adresse ändern, Recovery-Codes erneuern, Geräte sehen und abmelden, Daten exportieren, Konto löschen.
+- **Als App installieren:** in Chrome und Edge (PC und Android) über den Knopf „Installieren“ oben, auf iPhone und iPad in Safari über Teilen → „Zum Home-Bildschirm“. Die App hat dann ein eigenes Symbol und Fenster und startet auch ohne Netz.
 - **Synchronisation:** Ein Punkt oben zeigt, ob alles auf dem Server ist. Ohne Verbindung arbeitest du weiter; Änderungen bleiben im Browser und werden später übertragen. Ändern zwei Geräte denselben Eintrag, gilt die zuletzt übertragene Änderung.
 
 ### Daten und Sicherheit (Online)
 
 - Die Daten liegen in einer PostgreSQL-Datenbank auf dem Server des Betreibers. Die Daten der Konten trennt die Datenbank selbst (Row-Level-Security), zusätzlich zu den Prüfungen in der Anwendung.
 - Passwörter werden als Argon2id-Hash gespeichert. Der zweite Faktor (TOTP) ist Pflicht, das TOTP-Secret liegt verschlüsselt (AES-256-GCM). Anmelde-Links, Sessions und Recovery-Codes werden nur als Hash gespeichert.
-- Der Browser hält eine lokale Kopie (IndexedDB), damit du auch ohne Verbindung arbeiten kannst. **Abmelden** löscht sie.
+- Der Browser hält eine lokale Kopie (IndexedDB), damit du auch ohne Verbindung arbeiten kannst, und ein Service Worker speichert App-Seite, Schriften und Symbole (nie Antworten der API). **Abmelden** löscht beides.
 - Der Export auf der Konto-Seite hat das Format der App-Sicherung und lässt sich in der lokalen Version einlesen.
 
 ### Wechsel zwischen lokal und online
@@ -51,7 +52,7 @@ Umschalten zwischen Deutsch und Englisch mit **DE / EN** oben rechts. Beim erste
 
 **Lokale Version:** Die App fragt höchstens einmal am Tag bei GitHub nach der neuesten Version. Dabei geht nur die Versionsnummer raus, keine Daten. Gibt es eine neue Version, erscheint oben ein Hinweis mit Download-Button. Neue Datei laden, vorher unter **Daten** eine Sicherung speichern, dann die neue Datei statt der alten öffnen. Die Daten bleiben im Browser erhalten. Ist GitHub nicht erreichbar, passiert nichts.
 
-**Online:** keine Update-Prüfung, der Server liefert immer die aktuelle Version.
+**Online:** keine Update-Prüfung, der Server liefert immer die aktuelle Version. Eine geöffnete App zeigt „Neu laden“, wenn es eine neue Version gibt.
 
 ## Entwickeln
 
@@ -113,6 +114,7 @@ Tests gegen eine PostgreSQL-Datenbank. **Sie leeren die Datenbank** (Schema `pub
 TEST_DATABASE_URL=postgres://... npm test -w @taktbuch/api
 TEST_DATABASE_URL=postgres://... python3 tests/online.py         # braucht den Build TARGET=online
 TEST_DATABASE_URL=postgres://... python3 tests/online_admin.py
+TEST_DATABASE_URL=postgres://... python3 tests/online_pwa.py        # installierbare App, Start ohne Netz, Update
 ```
 
 Details zum Betrieb (Server, Ausrollen) gehören nicht in dieses Repository.
