@@ -75,7 +75,9 @@ A dot at the top shows the **sync** state: everything synced, saving, or saved o
 
 On the **account** page (Konto) you change password and e-mail address, renew the recovery codes, sign out single devices, export your data or delete the account. **Signing out** (Abmelden) deletes the copy in this browser; if changes have not been sent yet, Taktbuch asks first.
 
-**Switching between local and online:** save a backup in one version (Settings, Data; online also on the account page, export) and restore it in the other under Settings, Data, Restore backup. The online version shows no update notices, the server always delivers the current version.
+**Switching between local and online:** save a backup in one version (Settings, Data; online also on the account page, export) and restore it in the other under Settings, Data, Restore backup. The online version needs no new file, the server always delivers the current version.
+
+**Install as an app:** in Chrome and Edge an "Install" button appears at the top (on phones also "Install app" in the browser menu), on iPhone and iPad in Safari via Share, "Add to Home Screen". The app then starts with its own icon and window, also without network. When a new version is available, "Reload" appears at the top.
 
 
 ## Language, report a problem
@@ -84,6 +86,12 @@ Switch between German and English at the top right. Under Settings, Data you fin
 
 
 ## What's new
+
+### 1.14.0
+
+- Online: Taktbuch can be installed as an app, with its own icon and window without browser bar (Android, iPhone via “Add to Home Screen”, Chrome and Edge on the PC). The account page explains how.
+- Online: the app now also starts without network and works with the local copy. Changes are sent as soon as the server is reachable again.
+- Online: a new version announces itself with “Reload” instead of switching in the middle of your work.
 
 ### 1.13.0
 

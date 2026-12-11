@@ -75,7 +75,9 @@ Oben zeigt ein Punkt die **Synchronisation**: „Synchronisiert“, „Speichert
 
 Unter **Konto** änderst du Passwort und E-Mail-Adresse, erneuerst die Recovery-Codes, meldest einzelne Geräte ab, exportierst deine Daten oder löschst das Konto. **Abmelden** löscht die Kopie in diesem Browser; sind noch Änderungen nicht übertragen, fragt Taktbuch vorher nach.
 
-**Wechsel zwischen lokal und online:** In der einen Version eine Sicherung speichern (Einstellungen, Daten; online auch Konto, Daten exportieren), in der anderen unter Einstellungen, Daten die Sicherung einlesen. Die Online-Version zeigt keine Update-Hinweise, der Server liefert immer die aktuelle Version.
+**Wechsel zwischen lokal und online:** In der einen Version eine Sicherung speichern (Einstellungen, Daten; online auch Konto, Daten exportieren), in der anderen unter Einstellungen, Daten die Sicherung einlesen. Die Online-Version braucht keine neue Datei, der Server liefert immer die aktuelle Version.
+
+**Als App installieren:** In Chrome und Edge erscheint oben der Knopf „Installieren“ (am Handy auch im Browsermenü „App installieren“), auf iPhone und iPad in Safari über Teilen, „Zum Home-Bildschirm“. Die App startet dann mit eigenem Symbol und Fenster, auch ohne Netz. Gibt es eine neue Version, erscheint oben „Neu laden“.
 
 
 ## Sprache, Problem melden
@@ -84,6 +86,12 @@ Oben rechts schaltest du zwischen Deutsch und Englisch um. Unter Einstellungen, 
 
 
 ## Was ist neu
+
+### 1.14.0
+
+- Online: Taktbuch lässt sich als App installieren, mit eigenem Symbol und eigenem Fenster ohne Browserleiste (Android, iPhone über „Zum Home-Bildschirm“, Chrome und Edge am PC). Die Konto-Seite erklärt, wie es geht.
+- Online: Die App startet jetzt auch ohne Netz und arbeitet mit der lokalen Kopie. Änderungen werden übertragen, sobald der Server wieder erreichbar ist.
+- Online: Eine neue Version meldet sich mit „Neu laden“, statt mitten in der Arbeit zu wechseln.
 
 ### 1.13.0
 

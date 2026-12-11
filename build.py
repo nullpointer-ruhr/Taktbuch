@@ -49,6 +49,9 @@ icon_uri = 'data:image/svg+xml,' + urllib.parse.quote(brand_svg(small=True), saf
 ICON = f'<link rel="icon" type="image/svg+xml" href="{icon_uri}">\n'
 if target == 'online':
     ICON += '<link rel="icon" href="/favicon.ico" sizes="48x48">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png">\n'
+    # Installierbar als App (PWA): Manifest und Angaben für iOS
+    ICON += ('<link rel="manifest" href="/manifest.webmanifest">\n<meta name="mobile-web-app-capable" content="yes">\n'
+             '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Taktbuch">\n')
 MARK = brand_svg(small=True).replace('<svg ', '<svg class="mark" aria-hidden="true" focusable="false" ', 1).replace('<rect ', '<rect rx="224" ', 1)
 def brand(page):
     assert '<!--@@ICON@@-->' in page and '<!--@@MARK@@-->' in page, 'Marken-Platzhalter fehlen'
@@ -72,6 +75,14 @@ if target == 'online':
     (out / 'brand').mkdir(exist_ok=True)
     for f in ('favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'):
         shutil.copy(root / WEB / 'brand' / f, out / 'brand' / f)
+    # Service Worker: Version aus dem Inhalt der App-Seite, damit jede geänderte Oberfläche als Update erkannt wird
+    import hashlib
+    sw_version = version + '-' + hashlib.sha256(html.encode('utf-8')).hexdigest()[:10]
+    static = ['/manifest.webmanifest', '/favicon.ico', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png'] + [f'/fonts/{f}.woff2' for _, _, f in FONTS]
+    sw = read(WEB + 'online/sw.js')
+    assert "'@@SW_VERSION@@'" in sw and '/*@@SW_STATIC@@*/[]' in sw, 'Platzhalter im Service Worker fehlen'
+    (out / 'sw.js').write_text(sw.replace('@@SW_VERSION@@', sw_version).replace('/*@@SW_STATIC@@*/[]', json.dumps(static)), encoding='utf-8')
+    shutil.copy(root / WEB / 'online' / 'manifest.webmanifest', out / 'manifest.webmanifest')
 # Hilfe als Markdown-Dateien (gleiche Quelle wie in der App)
 def md(h, whats_title, l):
     t = [f"# {h['title']}", '', h['intro'], '']
@@ -94,6 +105,11 @@ try:
     tmp.unlink()
     if r.returncode:
         print(r.stderr); sys.exit(1)
+    if target == 'online':
+        r = subprocess.run(['node', '--check', str(out / 'sw.js')], capture_output=True, text=True)
+        if r.returncode:
+            print(r.stderr); sys.exit(1)
     print('Syntax OK')
 except FileNotFoundError:
+    tmp.unlink(missing_ok=True)   # sonst bliebe die Prüfdatei im Build (auch im Container-Image)
     print('Node nicht gefunden, Syntaxprüfung übersprungen')

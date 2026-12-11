@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.14.0
+
+- Online: Taktbuch can be installed as an app (GitHub issue #30): own icon, own window without browser bar, on Android, iOS (Safari: Share → Add to Home Screen) and desktop (Chrome, Edge). A button "Install" appears in the header when the browser offers it; the account page explains the steps per device.
+- Online: the app also starts without network. The app page, fonts and icons are kept by a service worker; your data comes from the local copy as before and is sent once the server is reachable again. API responses and the sign-in, account and admin pages are never stored.
+- Online: a new version shows a notice "Reload" instead of switching in the middle of your work.
+- Online: signing out also deletes the stored app page and the service worker; afterwards the app only starts with the server.
+- The title bar color (installed app, mobile browsers) follows the chosen accent color and appearance.
+
 ## 1.13.1
 
 - Online: new public endpoint `/status` showing the running version, commit, build time, uptime and database state (reachable, migrations). Handy to check a rollout. No user data or internal details.

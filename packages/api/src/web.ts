@@ -21,6 +21,8 @@ export function cspFor(html: string): string {
     "img-src 'self' data: blob:",
     "connect-src 'self'",
     "font-src 'self'",
+    "worker-src 'self'",     // Service Worker /sw.js (installierbare App)
+    "manifest-src 'self'",
     "base-uri 'none'",
     "form-action 'self'",
     "frame-ancestors 'none'",
@@ -36,6 +38,8 @@ function load(dir: string, file: string): Page | null {
 
 export function webRoutes(app: FastifyInstance, db: Db, cfg: Config) {
   const pages = { app: load(cfg.webDir, 'taktbuch.html'), login: load(cfg.webDir, 'login.html'), admin: load(cfg.webDir, 'admin.html'), konto: load(cfg.webDir, 'konto.html') };
+  const asset = (file: string) => { const p = path.join(cfg.webDir, file); return existsSync(p) ? readFileSync(p) : null; };
+  const sw = asset('sw.js'), manifest = asset('manifest.webmanifest');
 
   app.addHook('onSend', async (_req, reply, payload) => {
     reply.header('X-Content-Type-Options', 'nosniff');
@@ -69,6 +73,18 @@ export function webRoutes(app: FastifyInstance, db: Db, cfg: Config) {
       return reply.type(type).header('Cache-Control', 'public, max-age=86400').send(readFileSync(p));
     });
   }
+
+  // Installierbare App (PWA). Der Service Worker darf nur Dateien vom eigenen Server holen; "no-cache", damit der
+  // Browser bei jeder Prüfung auf Updates die aktuelle Fassung sieht. Beides ohne Anmeldung abrufbar (enthält keine Daten).
+  app.get('/sw.js', async (_req, reply) => {
+    if (!sw) return reply.code(404).send();
+    return reply.type('text/javascript; charset=utf-8').header('Cache-Control', 'no-cache')
+      .header('Content-Security-Policy', "default-src 'none'; connect-src 'self'").send(sw);
+  });
+  app.get('/manifest.webmanifest', async (_req, reply) => {
+    if (!manifest) return reply.code(404).send();
+    return reply.type('application/manifest+json; charset=utf-8').header('Cache-Control', 'public, max-age=3600').send(manifest);
+  });
 
   // Jede Kontoart landet auf ihrer Seite: Nutzer in der App, Admin-Konten in der Verwaltung.
   const home = (kind: 'user' | 'admin') => (kind === 'admin' ? '/admin' : '/');
