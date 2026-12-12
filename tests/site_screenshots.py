@@ -29,6 +29,8 @@ async def last_workday(pg):
 async def hide_banners(pg):
     await pg.evaluate("()=>{for (const id of ['banner','bkbanner','newbanner','updbanner']) { const e=document.getElementById(id); if (e) e.hidden=true }}")
 
+root = pathlib.Path(__file__).resolve().parent.parent
+
 async def main():
     async with async_playwright() as p:
         for lang in ('de', 'en'):
@@ -53,6 +55,22 @@ async def main():
             await pg.click('#tabs button[data-v=heute]'); await pg.wait_for_timeout(500); await last_workday(pg); await hide_banners(pg)
             await pg.screenshot(path=str(out / f'mobil-{lang}.png'))
             await m.close()
+
+            # Vorschaubild für geteilte Links (Open Graph, 1200x630): Logo, Satz, Screenshot
+            import base64
+            logo = (root / 'packages/web/brand/taktbuch-online.svg').read_text(encoding='utf-8')
+            shot = base64.b64encode((out / f'heute-{lang}.png').read_bytes()).decode()
+            line = ('Arbeitszeit, Überstunden und Urlaub im Blick' if lang == 'de' else 'Working hours, overtime and vacation at a glance')
+            og = await b.new_page(viewport={'width': 1200, 'height': 630})
+            await og.set_content(f'''<html><body style="margin:0;width:1200px;height:630px;overflow:hidden;background:#EAEDF2;font-family:'IBM Plex Sans Condensed',system-ui,sans-serif">
+              <div style="position:absolute;left:64px;top:64px;width:120px;height:120px">{logo}</div>
+              <div style="position:absolute;left:64px;top:220px;width:430px;font-size:64px;font-weight:700;color:#14161A;line-height:1.05">Taktbuch</div>
+              <div style="position:absolute;left:64px;top:310px;width:430px;font-size:36px;font-weight:600;color:#3A3F47;line-height:1.2">{line}</div>
+              <img src="data:image/png;base64,{shot}" style="position:absolute;left:540px;top:70px;width:820px;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.18)">
+            </body></html>''')
+            await og.wait_for_timeout(300)
+            await og.screenshot(path=str(out / f'og-{lang}.png'))
+            await og.close()
             await b.close()
             if errs:
                 print('Fehler in der Seite:', errs); sys.exit(1)

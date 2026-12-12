@@ -17,7 +17,7 @@ MAIL = 'taktbuch@pm.me'
 
 PAGES = ['de/index.html', 'en/index.html', 'impressum/index.html', 'datenschutz/index.html', '404.html']
 FONTS = ['IBMPlexSans-Regular', 'IBMPlexSans-Medium', 'IBMPlexSans-SemiBold', 'IBMPlexSansCondensed-SemiBold', 'IBMPlexSansCondensed-Bold']
-SHOTS = [f'{n}-{l}.png' for n in ('heute', 'kalender', 'auswertung', 'mobil') for l in ('de', 'en')]
+SHOTS = [f'{n}-{l}.png' for n in ('heute', 'kalender', 'auswertung', 'mobil', 'og') for l in ('de', 'en')]
 
 mode = os.environ.get('SITE_SIGNUP', 'mail')
 if mode not in ('mail', 'self'):
@@ -62,7 +62,7 @@ shutil.copy(web / 'fonts' / 'OFL.txt', out / 'fonts')
 for f in ('favicon.ico', 'apple-touch-icon.png'):
     shutil.copy(web / 'brand' / f, out / f)
 shutil.copy(web / 'brand' / 'taktbuch-online.svg', out / 'img' / 'logo.svg')
-shutil.copy(web / 'brand' / 'icon-512.png', out / 'img' / 'og.png')
+shutil.copy(web / 'brand' / 'taktbuch-lokal.svg', out / 'img' / 'logo-lokal.svg')
 
 missing = []
 for s in SHOTS:

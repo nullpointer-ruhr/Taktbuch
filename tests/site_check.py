@@ -7,7 +7,7 @@ Aufruf: python3 packages/site/build.py && python3 tests/site_check.py [--live]
 Geprüft: Sprache, Titel, Beschreibung; keine Skripte, keine Inline-Styles (CSP style-src 'self');
 keine Ressourcen von fremden Servern; alle internen Links und Bilder zeigen auf vorhandene Dateien.
 """
-import pathlib, re, sys
+import json, pathlib, re, sys
 from html.parser import HTMLParser
 
 site = pathlib.Path(__file__).parent.parent / 'dist' / 'site'
@@ -45,7 +45,11 @@ for page in pages:
     check(f'{rel}: Titel', p.title.strip())
     if rel in ('de/index.html', 'en/index.html'):
         check(f'{rel}: Beschreibung', any(t == 'meta' and a.get('name') == 'description' and a.get('content') for t, a in p.tags))
-    check(f'{rel}: kein JavaScript', not any(t == 'script' for t, _ in p.tags) and not re.search(r'\son\w+=', src))
+    check(f'{rel}: kein JavaScript', not any(t == 'script' and a.get('type') != 'application/ld+json' for t, a in p.tags) and not re.search(r'\son\w+=', src))
+    for ld in re.findall(r'<script type="application/ld\+json">(.*?)</script>', src, re.S):
+        try: json.loads(ld); ok = True
+        except ValueError: ok = False
+        check(f'{rel}: strukturierte Daten gültig', ok)
     check(f'{rel}: keine Inline-Styles', not any(t == 'style' or 'style' in a for t, a in p.tags))
     bad = []
     for t, a in p.tags:

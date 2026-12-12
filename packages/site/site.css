@@ -75,6 +75,8 @@ section.alt .card{background:var(--surface2)}
 .variant{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:26px;display:flex;flex-direction:column}
 .variant.online{border-top:5px solid var(--online)}
 .variant.lokal{border-top:5px solid var(--lokal)}
+.variant h3{display:flex;align-items:center;gap:10px}
+.variant h3 img{flex:none}
 .variant ul{padding-left:1.1em;color:var(--muted);flex:1}
 .variant .btns{margin-bottom:0}
 .hint{font-size:.88rem;color:var(--muted);background:var(--surface2);border-radius:8px;padding:10px 12px;margin-top:16px}
