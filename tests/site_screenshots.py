@@ -21,6 +21,11 @@ async def prepare(pg, lang):
     await pg.evaluate("()=>{makeDemo(); S.cfg.darstellung='hell'; commit()}")
     await pg.wait_for_timeout(600)
 
+async def last_workday(pg):
+    # Heute kann ein Wochenende sein: den letzten Tag mit Arbeitszeit und Tätigkeiten zeigen
+    await pg.evaluate("()=>{const k=Object.keys(S.days).filter(k=>S.days[k].s&&S.acts.some(a=>a.d===k)).sort().pop(); if (k) go(k)}")
+    await pg.wait_for_timeout(400)
+
 async def hide_banners(pg):
     await pg.evaluate("()=>{for (const id of ['banner','bkbanner','newbanner','updbanner']) { const e=document.getElementById(id); if (e) e.hidden=true }}")
 
@@ -33,7 +38,9 @@ async def main():
             pg.on('pageerror', lambda e: errs.append(str(e)))
             await prepare(pg, lang)
             for name, tab in VIEWS.items():
-                await pg.click(f'#tabs button[data-v={tab}]'); await pg.wait_for_timeout(500); await hide_banners(pg)
+                await pg.click(f'#tabs button[data-v={tab}]'); await pg.wait_for_timeout(500)
+                if tab == 'heute': await last_workday(pg)
+                await hide_banners(pg)
                 await pg.screenshot(path=str(out / f'{name}-{lang}.png'))
             await ctx.close()
 
@@ -41,7 +48,7 @@ async def main():
             pg = await m.new_page()
             pg.on('pageerror', lambda e: errs.append(str(e)))
             await prepare(pg, lang)
-            await pg.click('#tabs button[data-v=heute]'); await pg.wait_for_timeout(500); await hide_banners(pg)
+            await pg.click('#tabs button[data-v=heute]'); await pg.wait_for_timeout(500); await last_workday(pg); await hide_banners(pg)
             await pg.screenshot(path=str(out / f'mobil-{lang}.png'))
             await m.close()
             if errs:
