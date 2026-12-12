@@ -1,0 +1,64 @@
+name: Site
+# Landingpage www.taktbuch.de (packages/site): eigenes Image, unabhängig von der App.
+# PR: bauen und prüfen. main: Image nach GHCR (ghcr.io/<owner>/taktbuch-site) mit Tags sha-<kurz> und main.
+# PR und von Hand (Actions → Site → Run workflow): Screenshots der App mit Beispieldaten als Artefakt site-screenshots.
+on:
+  pull_request:
+    paths: ['packages/site/**', 'packages/web/fonts/**', 'packages/web/brand/**', 'tests/site_check.py', 'tests/site_screenshots.py', '.github/workflows/site.yml']
+  push:
+    branches: [main]
+    paths: ['packages/site/**', 'packages/web/fonts/**', 'packages/web/brand/**', 'tests/site_check.py', '.github/workflows/site.yml']
+  workflow_dispatch:
+    inputs:
+      screenshots:
+        description: 'Screenshots der App erzeugen (Artefakt site-screenshots)'
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  packages: write
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bauen und prüfen
+        run: python3 packages/site/build.py && python3 tests/site_check.py
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: github.event_name == 'push'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/taktbuch-site
+          tags: |
+            type=sha,prefix=sha-
+            type=ref,event=branch
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: packages/site/Dockerfile
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  screenshots:
+    # in PRs immer, damit neue Screenshots ohne lokale Browser-Umgebung entstehen
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.screenshots)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Playwright
+        run: pip install playwright && python3 -m playwright install --with-deps chromium
+      - name: App bauen und Screenshots aufnehmen
+        run: python3 build.py && python3 tests/site_screenshots.py dist/taktbuch.html screenshots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-screenshots
+          path: screenshots/*.png

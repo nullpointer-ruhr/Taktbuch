@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Baut die Landingpage www.taktbuch.de nach dist/site/ (statisch, ohne JavaScript).
+
+Aufruf:   python3 packages/site/build.py
+Optional: SITE_SIGNUP=mail   Knopf „Zugang anfragen“ per Mail (Standard, solange es keine Selbst-Registrierung gibt)
+          SITE_SIGNUP=self   Knopf „Kostenlos registrieren“ zur Registrierung in der App
+
+Unabhängig vom App-Build (build.py): eigenes Image, eigene Auslieferung, damit Wartung der App die Seite nicht trifft.
+"""
+import hashlib, os, pathlib, shutil, sys
+
+here = pathlib.Path(__file__).parent
+root = here.parent.parent
+out = root / 'dist' / 'site'
+APP = 'https://app.taktbuch.de'
+MAIL = 'taktbuch@pm.me'
+
+PAGES = ['index.html', 'en/index.html', 'impressum/index.html', 'datenschutz/index.html', '404.html']
+FONTS = ['IBMPlexSans-Regular', 'IBMPlexSans-Medium', 'IBMPlexSans-SemiBold', 'IBMPlexSansCondensed-SemiBold', 'IBMPlexSansCondensed-Bold']
+SHOTS = [f'{n}-{l}.png' for n in ('heute', 'kalender', 'auswertung', 'mobil') for l in ('de', 'en')]
+
+mode = os.environ.get('SITE_SIGNUP', 'mail')
+if mode not in ('mail', 'self'):
+    sys.exit(f'SITE_SIGNUP={mode!r}: erlaubt sind mail und self')
+SIGNUP = {
+    'mail': {
+        'de': (f'<a class="btn primary" href="mailto:{MAIL}?subject=Zugang%20zu%20Taktbuch%20Online">Zugang zu Taktbuch Online anfragen</a>',
+               f'<a class="btn online" href="mailto:{MAIL}?subject=Zugang%20zu%20Taktbuch%20Online">Zugang anfragen</a><a class="btn" href="{APP}/login">Anmelden</a>'),
+        'en': (f'<a class="btn primary" href="mailto:{MAIL}?subject=Access%20to%20Taktbuch%20Online">Request access to Taktbuch Online</a>',
+               f'<a class="btn online" href="mailto:{MAIL}?subject=Access%20to%20Taktbuch%20Online">Request access</a><a class="btn" href="{APP}/login">Sign in</a>'),
+    },
+    'self': {
+        'de': (f'<a class="btn primary" href="{APP}/registrieren">Kostenlos registrieren</a>',
+               f'<a class="btn online" href="{APP}/registrieren">Konto anlegen</a><a class="btn" href="{APP}/login">Anmelden</a>'),
+        'en': (f'<a class="btn primary" href="{APP}/registrieren">Sign up for free</a>',
+               f'<a class="btn online" href="{APP}/registrieren">Create account</a><a class="btn" href="{APP}/login">Sign in</a>'),
+    },
+}
+
+if out.exists():
+    shutil.rmtree(out)
+(out / 'fonts').mkdir(parents=True)
+(out / 'img').mkdir()
+
+css = (here / 'site.css').read_text(encoding='utf-8')
+asset_version = hashlib.sha256(css.encode()).hexdigest()[:10]
+(out / 'site.css').write_text(css, encoding='utf-8')
+
+for p in PAGES:
+    html = (here / p).read_text(encoding='utf-8').replace('@@ASSET_VERSION@@', asset_version)
+    lang = 'en' if p.startswith('en/') else 'de'
+    hero, variant = SIGNUP[mode][lang]
+    html = html.replace('<!--@@SIGNUP_HERO@@-->', hero).replace('<!--@@SIGNUP_VARIANT@@-->', variant)
+    assert '@@' not in html, f'{p}: Platzhalter übrig'
+    (out / p).parent.mkdir(parents=True, exist_ok=True)
+    (out / p).write_text(html, encoding='utf-8')
+
+web = root / 'packages' / 'web'
+for f in FONTS:
+    shutil.copy(web / 'fonts' / f'{f}.woff2', out / 'fonts')
+shutil.copy(web / 'fonts' / 'OFL.txt', out / 'fonts')
+for f in ('favicon.ico', 'apple-touch-icon.png'):
+    shutil.copy(web / 'brand' / f, out / f)
+shutil.copy(web / 'brand' / 'taktbuch-online.svg', out / 'img' / 'logo.svg')
+shutil.copy(web / 'brand' / 'icon-512.png', out / 'img' / 'og.png')
+
+missing = []
+for s in SHOTS:
+    src = here / 'img' / s
+    if src.exists():
+        shutil.copy(src, out / 'img' / s)
+    else:
+        missing.append(s)
+
+(out / 'robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: https://www.taktbuch.de/sitemap.xml\n', encoding='utf-8')
+urls = ['https://www.taktbuch.de/', 'https://www.taktbuch.de/en/', 'https://www.taktbuch.de/impressum/', 'https://www.taktbuch.de/datenschutz/']
+(out / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                                 + ''.join(f'  <url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n', encoding='utf-8')
+
+print(f'dist/site  Anmeldung: {mode}  CSS {asset_version}')
+if missing:
+    print('Screenshots fehlen (tests/site_screenshots.py):', ', '.join(missing))

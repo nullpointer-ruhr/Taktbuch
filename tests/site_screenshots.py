@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Screenshots der App mit Beispieldaten für die Landingpage (packages/site/img).
+
+Aufruf: python3 build.py && python3 tests/site_screenshots.py dist/taktbuch.html packages/site/img
+Nur erfundene Beispieldaten (makeDemo der App), nie echte Daten.
+"""
+import asyncio, json, pathlib, sys
+from playwright.async_api import async_playwright
+
+src = pathlib.Path(sys.argv[1]).resolve()
+out = pathlib.Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
+url = src.as_uri()
+VIEWS = {'heute': 'heute', 'kalender': 'urlaub', 'auswertung': 'auswertung'}
+
+async def prepare(pg, lang):
+    # Keine Update-Prüfung bei GitHub, kein Hinweis „neue Version“
+    await pg.route('https://api.github.com/**', lambda r: r.fulfill(status=404, body=''))
+    await pg.add_init_script(f"localStorage.setItem('zeitwerk-lang', {json.dumps(lang)})")
+    await pg.goto(url); await pg.wait_for_selector('[data-pf]')
+    await pg.click('[data-pf=voll]'); await pg.wait_for_selector('#tabs .tab')
+    await pg.evaluate("()=>{makeDemo(); S.cfg.darstellung='hell'; commit()}")
+    await pg.wait_for_timeout(600)
+
+async def hide_banners(pg):
+    await pg.evaluate("()=>{for (const id of ['banner','bkbanner','newbanner','updbanner']) { const e=document.getElementById(id); if (e) e.hidden=true }}")
+
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch()
+        for lang in ('de', 'en'):
+            ctx = await b.new_context(viewport={'width': 1280, 'height': 800}, color_scheme='light', locale='de-DE' if lang == 'de' else 'en-GB')
+            pg = await ctx.new_page(); errs = []
+            pg.on('pageerror', lambda e: errs.append(str(e)))
+            await prepare(pg, lang)
+            for name, tab in VIEWS.items():
+                await pg.click(f'#tabs button[data-v={tab}]'); await pg.wait_for_timeout(500); await hide_banners(pg)
+                await pg.screenshot(path=str(out / f'{name}-{lang}.png'))
+            await ctx.close()
+
+            m = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, is_mobile=True, has_touch=True, color_scheme='light', locale='de-DE' if lang == 'de' else 'en-GB')
+            pg = await m.new_page()
+            pg.on('pageerror', lambda e: errs.append(str(e)))
+            await prepare(pg, lang)
+            await pg.click('#tabs button[data-v=heute]'); await pg.wait_for_timeout(500); await hide_banners(pg)
+            await pg.screenshot(path=str(out / f'mobil-{lang}.png'))
+            await m.close()
+            if errs:
+                print('Fehler in der Seite:', errs); sys.exit(1)
+        await b.close()
+    for f in sorted(out.glob('*.png')):
+        print(f.name, f.stat().st_size // 1024, 'KB')
+
+asyncio.run(main())
