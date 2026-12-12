@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.2
+
+- Phones and tablets: the app now uses the device's screen width instead of showing a zoomed-out desktop page (missing viewport setting). This also applies to the installed app.
+
 ## 1.14.1
 
 - Online, operators: new command `rundmail '<subject>' '<paragraph>' ... [--senden] [--mit-admin]` sends a notice to every set-up, unlocked account (one mail per person, with a button to the app). Without `--senden` it only shows the text and the recipients. Each mail is recorded in the audit log.

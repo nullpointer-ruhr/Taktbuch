@@ -87,6 +87,10 @@ Oben rechts schaltest du zwischen Deutsch und Englisch um. Unter Einstellungen, 
 
 ## Was ist neu
 
+### 1.14.2
+
+- Handy und Tablet: Die App nutzt jetzt die Breite des Bildschirms, statt eine verkleinerte Desktop-Seite zu zeigen. Das gilt auch für die installierte App.
+
 ### 1.14.0
 
 - Online: Taktbuch lässt sich als App installieren, mit eigenem Symbol und eigenem Fenster ohne Browserleiste (Android, iPhone über „Zum Home-Bildschirm“, Chrome und Edge am PC). Die Konto-Seite erklärt, wie es geht.
