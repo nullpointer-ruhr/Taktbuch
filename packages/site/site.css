@@ -38,6 +38,8 @@ p{margin:0 0 1em}
 .top nav{display:flex;align-items:center;gap:18px;font-size:.95rem}
 .top nav a{text-decoration:none;color:var(--muted)}
 .top nav a:hover{color:var(--ink)}
+.top nav a.login{color:#fff;background:var(--online);padding:8px 16px;border-radius:999px;font-weight:600}
+.top nav a.login:hover{color:#fff;filter:brightness(1.1)}
 .lang{border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 
 /* Knöpfe */
