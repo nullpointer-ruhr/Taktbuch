@@ -31,8 +31,9 @@ async def hide_banners(pg):
 
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch()
         for lang in ('de', 'en'):
+            # Browsersprache bestimmt das Format der Zeitfelder (24 h statt AM/PM)
+            b = await p.chromium.launch(args=['--lang=' + ('de-DE' if lang == 'de' else 'en-GB')])
             ctx = await b.new_context(viewport={'width': 1280, 'height': 800}, color_scheme='light', locale='de-DE' if lang == 'de' else 'en-GB')
             pg = await ctx.new_page(); errs = []
             pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -51,9 +52,9 @@ async def main():
             await pg.click('#tabs button[data-v=heute]'); await pg.wait_for_timeout(500); await last_workday(pg); await hide_banners(pg)
             await pg.screenshot(path=str(out / f'mobil-{lang}.png'))
             await m.close()
+            await b.close()
             if errs:
                 print('Fehler in der Seite:', errs); sys.exit(1)
-        await b.close()
     for f in sorted(out.glob('*.png')):
         print(f.name, f.stat().st_size // 1024, 'KB')
 
