@@ -87,6 +87,10 @@ Switch between German and English at the top right. Under Settings, Data you fin
 
 ## What's new
 
+### 1.14.2
+
+- Phones and tablets: the app now uses the width of the screen instead of showing a zoomed-out desktop page. This also applies to the installed app.
+
 ### 1.14.0
 
 - Online: Taktbuch can be installed as an app, with its own icon and window without browser bar (Android, iPhone via “Add to Home Screen”, Chrome and Edge on the PC). The account page explains how.
