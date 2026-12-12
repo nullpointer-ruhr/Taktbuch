@@ -471,12 +471,12 @@ test('Rundmail: nur eingerichtete, nicht gesperrte Konten, je eine Mail, protoko
   await register('rund-gesperrt@example.org');
   await db.query("UPDATE users SET locked_at = now() WHERE email = 'rund-gesperrt@example.org'");
   await createInvite(db, cfg, 'rund-offen@example.org', 7, null, { kind: 'user' });   // Einladung nicht angenommen
-  const mine = (l: { email: string }[]) => l.map(r => r.email).filter(e => e.startsWith('rund-'));
+  const mine = (l: { email: string }[]) => l.map(r => r.email).filter(e => e.startsWith('rund-')).sort();   // Reihenfolge der DB hängt von der Collation ab
   assert.deepEqual(mine(await noticeRecipients(db)), ['rund-a@example.org', 'rund-b@example.org']);
   assert.deepEqual(mine(await noticeRecipients(db, { withAdmins: true })), ['rund-a@example.org', 'rund-admin@example.org', 'rund-b@example.org']);
 
   const sent: Mail[] = [];
-  const rcpt = (await noticeRecipients(db)).filter(r => r.email.startsWith('rund-'));
+  const rcpt = (await noticeRecipients(db)).filter(r => r.email.startsWith('rund-')).sort((a, b) => a.email < b.email ? -1 : 1);
   const res = await sendNotice(db, { send: async m => { if (m.to === 'rund-b@example.org') throw new Error('SMTP kaputt'); sent.push(m); } }, rcpt,
     { subject: 'Neue Adresse', paragraphs: ['Taktbuch läuft jetzt unter app.taktbuch.de.', 'Bitte <neu> anmelden.'], url: 'https://app.taktbuch.example/' });
   assert.deepEqual(res, [{ email: 'rund-a@example.org' }, { email: 'rund-b@example.org', error: 'SMTP kaputt' }]);
