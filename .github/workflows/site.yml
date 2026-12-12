@@ -4,7 +4,7 @@ name: Site
 # PR und von Hand (Actions → Site → Run workflow): Screenshots der App mit Beispieldaten als Artefakt site-screenshots.
 on:
   pull_request:
-    paths: ['packages/site/**', 'packages/web/fonts/**', 'packages/web/brand/**', 'tests/site_check.py', 'tests/site_screenshots.py', '.github/workflows/site.yml']
+    paths: ['packages/site/**', 'packages/web/fonts/**', 'packages/web/brand/**', 'tests/site_check.py', 'tests/site_screenshots.py', 'tests/site_preview.py', '.github/workflows/site.yml']
   push:
     branches: [main]
     paths: ['packages/site/**', 'packages/web/fonts/**', 'packages/web/brand/**', 'tests/site_check.py', '.github/workflows/site.yml']
@@ -62,3 +62,9 @@ jobs:
         with:
           name: site-screenshots
           path: screenshots/*.png
+      - name: Vorschau der Landingpage (hell/dunkel, Desktop/Handy)
+        run: python3 packages/site/build.py && python3 tests/site_preview.py preview
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-preview
+          path: preview/*.png
