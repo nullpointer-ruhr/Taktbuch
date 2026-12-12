@@ -36,7 +36,7 @@ export async function buildApp(cfg: Config, db: Db, opts: { logger?: boolean; ma
   statusRoutes(app, db);   // Version, Commit, Build, DB-Zustand (öffentlich, ohne Interna)
 
   authRoutes(app, db, cfg, mailer);
-  app.get('/api/config', async () => ({ mail: !!mailer }));   // Login-Seite: "Passwort vergessen" nur mit Mailversand
+  app.get('/api/config', async () => ({ mail: !!mailer, signup: !!mailer && !!cfg.selfSignup }));   // Login-Seite: "Passwort vergessen" nur mit Mailversand
   adminRoutes(app, db, cfg, mailer);
   accountRoutes(app, db, cfg, mailer);
   kvRoutes(app, db, cfg);

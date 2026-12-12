@@ -23,6 +23,21 @@ async def main():
         async with async_playwright() as p:
             b = await p.chromium.launch()
             errs = []
+            # Selbst-Registrierung: Anmeldeseite -> „Konto anlegen“ -> Mail -> Link -> Adresse vorausgefüllt
+            sg = await b.new_context(); ps = await sg.new_page(); ps.on('pageerror', lambda e: errs.append(str(e)))
+            selbst = f'selbst-{secrets.token_hex(3)}@example.org'
+            await ps.goto(ORIGIN + '/login'); await ps.wait_for_selector('#signupWrap:not([hidden])')
+            await ps.click('#signupWrap a'); await ps.wait_for_selector('#fSignup:not([hidden])')
+            await ps.fill('#gEmail', selbst); await ps.click('#fSignup button'); await ps.wait_for_selector('#signupSent:not([hidden])')
+            check('Registrierung: Bestätigung angezeigt', selbst in await ps.inner_text('#signupMsg'))
+            slink = mail_link(selbst, 'invite')
+            check('Registrierung: Mail mit Link kommt an', slink is not None)
+            await ps.goto(slink); await ps.wait_for_selector('#fRegister:not([hidden])')
+            check('Registrierung: Adresse vorausgefüllt', await ps.input_value('#rEmail') == selbst)
+            await ps.fill('#rPw', 'ein-langes-passwort'); await ps.fill('#rPw2', 'ein-langes-passwort')
+            await ps.click('#fRegister button'); await ps.wait_for_selector('#fSetup:not([hidden])')
+            check('Registrierung: weiter zur Authenticator-App', True)
+            await sg.close()
             # Gerät 1: Registrierung
             d1 = await b.new_context(); pg = await d1.new_page(); pg.on('pageerror', lambda e: errs.append(str(e)))
             pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)

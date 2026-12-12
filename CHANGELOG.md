@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.15.0
+
+- Online: self-registration. With `SELF_SIGNUP=true`, the sign-in page offers "Konto anlegen": enter an e-mail address, get a one-time link (valid 24 hours), set a password and the authenticator app. No invitation needed. The answer never reveals whether an address already has an account (an existing account gets a hint mail instead); at most one mail per address every 10 minutes and `SIGNUP_DAILY_MAX` (default 50) per day. Invitations keep working.
+- Invitation links pre-fill the e-mail address on the sign-in page.
+
 ## 1.14.2
 
 - Phones and tablets: the app now uses the device's screen width instead of showing a zoomed-out desktop page (missing viewport setting). This also applies to the installed app.

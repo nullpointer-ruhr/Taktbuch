@@ -8,7 +8,7 @@ import { audit, tooManyFailures } from './audit.ts';
 import { createSession, destroySession, readSession } from './session.ts';
 import { decrypt, encrypt, normalizeRecovery, recoveryCode, sha256, token } from './secrets.ts';
 import { base32Encode, newSecret, otpauthUri, verify as verifyTotp } from './totp.ts';
-import { inviteMail, resetMail, type Mailer } from './mail.ts';
+import { inviteMail, resetMail, signupExistsMail, signupMail, type Mail, type Mailer } from './mail.ts';
 import { checkSecondFactor } from './factor.ts';
 
 export const { hash: argonHash, verify: argonVerify } = argon2;
@@ -19,6 +19,8 @@ export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TICKET_MINUTES = { mfa: 5, setup: 15 } as const;
 const MAX_TICKET_ATTEMPTS = 5;
 const RESET_MINUTES = 30;
+const SIGNUP_HOURS = 24;
+const SIGNUP_RESEND_MINUTES = 10;   // höchstens eine Mail je Adresse in diesem Abstand
 
 export class HttpError extends Error {
   status: number;
@@ -102,6 +104,36 @@ export function authRoutes(app: FastifyInstance, db: Db, cfg: Config, mailer: Ma
       await audit(c, req, { event: 'register', ok: true, userId, email });
       return setupPayload(c, userId, email);
     });
+  });
+
+  // 1b) Selbst-Registrierung: Adresse eingeben -> Link per Mail -> weiter wie mit Einladung.
+  // Antwort immer gleich, egal ob es die Adresse schon gibt (keine Auskunft über bestehende Konten).
+  app.post('/api/auth/signup', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req: FastifyRequest<{ Body: { email?: string } }>) => {
+    if (!cfg.selfSignup) fail(404, 'Die Registrierung ist auf diesem Server ausgeschaltet. Bitte an den Betreiber wenden.');
+    if (!mailer) fail(503, 'Mailversand ist auf diesem Server nicht eingerichtet. Bitte an den Betreiber wenden.');
+    const email = normEmail(req.body?.email);
+    if (!EMAIL_RE.test(email) || email.length > 254) fail(400, 'Bitte eine gültige E-Mail-Adresse angeben.');
+    const st = await db.query<{ today: string; recent: string; exists: boolean }>(
+      `SELECT (SELECT count(*) FROM audit_log WHERE event = 'signup_request' AND ok AND at > now() - interval '24 hours') AS today,
+              (SELECT count(*) FROM audit_log WHERE event = 'signup_request' AND email = $1 AND at > now() - make_interval(mins => $2)) AS recent,
+              EXISTS (SELECT 1 FROM users WHERE email = $1) AS exists`, [email, SIGNUP_RESEND_MINUTES]);
+    const { today, recent, exists } = st.rows[0];
+    if (Number(today) >= (cfg.signupDailyMax ?? 50)) {
+      await audit(db, req, { event: 'signup_request', ok: false, email, target: 'tageslimit' });
+      fail(503, 'Heute sind schon sehr viele Konten angefordert worden. Bitte morgen erneut versuchen.');
+    }
+    if (Number(recent) === 0) {
+      let mail: Mail;
+      if (exists) mail = signupExistsMail(email, `${cfg.publicOrigin}/login`);
+      else {
+        const { link } = await createInvite(db, cfg, email, 0, null, { hours: SIGNUP_HOURS });
+        mail = signupMail(email, link, SIGNUP_HOURS);
+      }
+      try { await mailer!.send(mail); }
+      catch (e) { app.log.error(e, 'Mailversand fehlgeschlagen'); fail(502, 'Die Mail konnte gerade nicht verschickt werden. Bitte später erneut versuchen.'); }
+      await audit(db, req, { event: 'signup_request', ok: true, email, target: exists ? 'vorhanden' : 'neu' });
+    }
+    return { ok: true, message: `Wir haben dir eine Mail an ${email} geschickt. Über den Link darin legst du dein Konto an.` };
   });
 
   // 2) Passwort prüfen -> Ticket für den zweiten Faktor (oder Einrichtung, falls noch nicht abgeschlossen)
@@ -261,12 +293,13 @@ export function authRoutes(app: FastifyInstance, db: Db, cfg: Config, mailer: Ma
 /** Einladung anlegen (CLI). Verschickt sie per Mail, falls ein Mailer da ist; gibt den Link immer zurück.
  *  Das Token steht nur im Fragment (#), dadurch nie in Server- oder Proxy-Logs. */
 export async function createInvite(db: Db, cfg: Pick<Config, 'publicOrigin'>, email: string | null, days = 7, mailer: Mailer | null = null,
-  opts: { kind?: 'user' | 'admin'; createdBy?: string | null } = {}) {
+  opts: { kind?: 'user' | 'admin'; createdBy?: string | null; hours?: number } = {}) {
   const t = token();
-  await db.query(`INSERT INTO invites (token_hash, email, expires_at, kind, created_by) VALUES ($1, $2, now() + make_interval(days => $3), $4, $5)`,
-    [sha256(t), email ? normEmail(email) : null, days, opts.kind ?? 'user', opts.createdBy ?? null]);
-  await audit(db, null, { event: 'invite_created', ok: true, userId: opts.createdBy ?? null, email, target: opts.kind ?? 'user' });
-  const link = `${cfg.publicOrigin}/login#invite=${t}`;
+  await db.query(`INSERT INTO invites (token_hash, email, expires_at, kind, created_by) VALUES ($1, $2, now() + make_interval(days => $3, hours => $4), $5, $6)`,
+    [sha256(t), email ? normEmail(email) : null, days, opts.hours ?? 0, opts.kind ?? 'user', opts.createdBy ?? null]);
+  await audit(db, null, { event: 'invite_created', ok: true, userId: opts.createdBy ?? null, email, target: opts.hours ? 'signup' : (opts.kind ?? 'user') });
+  // Adresse vor dem Token (to=), damit die Anmeldeseite sie vorausfüllt; beides nur im Fragment
+  const link = `${cfg.publicOrigin}/login#${email ? `to=${encodeURIComponent(normEmail(email))}&` : ''}invite=${t}`;
   let mailed = false, mailError: string | null = null;
   if (mailer && email) {
     try { await mailer.send(inviteMail(normEmail(email), link, days)); mailed = true; }

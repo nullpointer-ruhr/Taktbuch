@@ -2,8 +2,8 @@
 """Baut die Landingpage www.taktbuch.de nach dist/site/ (statisch, ohne JavaScript).
 
 Aufruf:   python3 packages/site/build.py
-Optional: SITE_SIGNUP=mail   Knopf „Zugang anfragen“ per Mail (Standard, solange es keine Selbst-Registrierung gibt)
-          SITE_SIGNUP=self   Knopf „Kostenlos registrieren“ zur Registrierung in der App
+Optional: SITE_SIGNUP=self   Knopf „Konto anlegen“ zur Selbst-Registrierung in der App (Standard)
+          SITE_SIGNUP=mail   Knopf „Zugang anfragen“ per Mail (falls die Registrierung ausgeschaltet ist)
 
 Unabhängig vom App-Build (build.py): eigenes Image, eigene Auslieferung, damit Wartung der App die Seite nicht trifft.
 """
@@ -19,7 +19,7 @@ PAGES = ['de/index.html', 'en/index.html', 'impressum/index.html', 'datenschutz/
 FONTS = ['IBMPlexSans-Regular', 'IBMPlexSans-Medium', 'IBMPlexSans-SemiBold', 'IBMPlexSansCondensed-SemiBold', 'IBMPlexSansCondensed-Bold']
 SHOTS = [f'{n}-{l}.png' for n in ('heute', 'kalender', 'auswertung', 'mobil', 'og') for l in ('de', 'en')]
 
-mode = os.environ.get('SITE_SIGNUP', 'mail')
+mode = os.environ.get('SITE_SIGNUP', 'self')
 if mode not in ('mail', 'self'):
     sys.exit(f'SITE_SIGNUP={mode!r}: erlaubt sind mail und self')
 SIGNUP = {
@@ -30,10 +30,10 @@ SIGNUP = {
                f'<a class="btn online" href="mailto:{MAIL}?subject=Access%20to%20Taktbuch%20Online">Request access</a><a class="btn" href="{APP}/login">Sign in</a>'),
     },
     'self': {
-        'de': (f'<a class="btn primary" href="{APP}/registrieren">Kostenlos registrieren</a>',
-               f'<a class="btn online" href="{APP}/registrieren">Konto anlegen</a><a class="btn" href="{APP}/login">Anmelden</a>'),
-        'en': (f'<a class="btn primary" href="{APP}/registrieren">Sign up for free</a>',
-               f'<a class="btn online" href="{APP}/registrieren">Create account</a><a class="btn" href="{APP}/login">Sign in</a>'),
+        'de': (f'<a class="btn primary" href="{APP}/login#registrieren">Taktbuch Online: Konto anlegen</a>',
+               f'<a class="btn online" href="{APP}/login#registrieren">Konto anlegen</a><a class="btn" href="{APP}/login">Anmelden</a>'),
+        'en': (f'<a class="btn primary" href="{APP}/login#registrieren">Taktbuch Online: create account</a>',
+               f'<a class="btn online" href="{APP}/login#registrieren">Create account</a><a class="btn" href="{APP}/login">Sign in</a>'),
     },
 }
 

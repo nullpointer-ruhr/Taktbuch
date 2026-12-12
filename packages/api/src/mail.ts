@@ -47,6 +47,32 @@ export function inviteMail(to: string, link: string, days: number): Mail {
   };
 }
 
+export function signupMail(to: string, link: string, hours: number): Mail {
+  const p = [
+    'Du möchtest ein Konto bei Taktbuch anlegen, der Stundenerfassung mit Zeitkonto, Urlaub und Gehalt.',
+    `Über den Knopf vergibst du dein Passwort. Danach richtest du einen zweiten Faktor mit einer Authenticator-App ein (z. B. Microsoft Authenticator oder Aegis). Der Link ist ${hours} Stunden gültig und funktioniert genau einmal.`,
+  ];
+  const footer = 'Falls du kein Konto angefordert hast, ignoriere diese Mail. Ohne Klick auf den Link wird nichts angelegt.';
+  return {
+    to, subject: 'Dein Konto bei Taktbuch',
+    text: `Hallo,\n\n${p.join('\n\n')}\n\nKonto anlegen:\n${link}\n\n${footer}\n`,
+    html: layout('Dein Konto bei Taktbuch', p, { label: 'Konto anlegen', url: link }, footer),
+  };
+}
+
+export function signupExistsMail(to: string, loginLink: string): Mail {
+  const p = [
+    'Für diese E-Mail-Adresse wurde ein neues Taktbuch-Konto angefordert. Es gibt aber schon ein Konto mit dieser Adresse.',
+    'Melde dich einfach mit deinem Passwort und deiner Authenticator-App an. Hast du dein Passwort vergessen, nutze auf der Anmeldeseite „Passwort vergessen?“.',
+  ];
+  const footer = 'Falls du das nicht warst, kannst du diese Mail ignorieren. An deinem Konto hat sich nichts geändert.';
+  return {
+    to, subject: 'Du hast schon ein Konto bei Taktbuch',
+    text: `Hallo,\n\n${p.join('\n\n')}\n\nAnmelden:\n${loginLink}\n\n${footer}\n`,
+    html: layout('Du hast schon ein Konto bei Taktbuch', p, { label: 'Anmelden', url: loginLink }, footer),
+  };
+}
+
 export function resetMail(to: string, link: string, minutes: number): Mail {
   const p = [
     'Für dein Taktbuch-Konto wurde ein neues Passwort angefordert.',

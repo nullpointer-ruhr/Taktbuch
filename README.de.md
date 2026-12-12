@@ -101,6 +101,8 @@ Der Server spielt beim Start die Datenbank-Migrationen ein. Konfiguriert wird nu
 | `SECURE_COOKIES` | Standard `true`, wenn `PUBLIC_ORIGIN` mit `https://` beginnt |
 | `TRUST_PROXY` | Standard `true` (hinter einem Reverse-Proxy); ohne Proxy auf `false` setzen |
 | `SESSION_DAYS` | Standard `30` |
+| `SELF_SIGNUP` | `true`: Konto selbst anlegen auf der Anmeldeseite (Link per Mail, braucht SMTP); Standard `false`, nur Einladungen |
+| `SIGNUP_DAILY_MAX` | höchstens so viele Registrierungs-Mails in 24 Stunden, Standard `50` |
 | `SMTP_URL` oder `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Mailversand; ohne ihn keine Mails (Einladungslinks werden stattdessen angezeigt, „Passwort vergessen“ ist aus) |
 | `MAIL_FROM`, `MAIL_REPLY_TO` | Absender und Antwortadresse |
 

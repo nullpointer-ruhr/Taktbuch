@@ -101,6 +101,8 @@ The server applies database migrations on start. Configuration is done with envi
 | `SECURE_COOKIES` | default `true` if `PUBLIC_ORIGIN` starts with `https://` |
 | `TRUST_PROXY` | default `true` (behind a reverse proxy); set `false` without one |
 | `SESSION_DAYS` | default `30` |
+| `SELF_SIGNUP` | `true`: anyone can create an account on the sign-in page (link by mail, needs SMTP); default `false`, invitations only |
+| `SIGNUP_DAILY_MAX` | at most this many sign-up mails per 24 hours, default `50` |
 | `SMTP_URL` or `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | mail delivery; without it no mails (invitation links are shown instead, "Forgot password" is off) |
 | `MAIL_FROM`, `MAIL_REPLY_TO` | sender and reply address |
 
