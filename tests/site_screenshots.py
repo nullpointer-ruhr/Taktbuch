@@ -4,7 +4,7 @@
 Aufruf: python3 build.py && python3 tests/site_screenshots.py dist/taktbuch.html packages/site/img
 Nur erfundene Beispieldaten (makeDemo der App), nie echte Daten.
 """
-import asyncio, json, pathlib, sys
+import asyncio, json, os, pathlib, sys
 from playwright.async_api import async_playwright
 
 src = pathlib.Path(sys.argv[1]).resolve()
@@ -33,7 +33,8 @@ async def main():
     async with async_playwright() as p:
         for lang in ('de', 'en'):
             # Browsersprache bestimmt das Format der Zeitfelder (24 h statt AM/PM)
-            b = await p.chromium.launch(args=['--lang=' + ('de-DE' if lang == 'de' else 'en-GB')])
+            loc = 'de_DE' if lang == 'de' else 'en_GB'
+            b = await p.chromium.launch(args=['--lang=' + loc.replace('_', '-')], env={**os.environ, 'LANG': loc + '.UTF-8', 'LANGUAGE': loc, 'LC_ALL': loc + '.UTF-8'})
             ctx = await b.new_context(viewport={'width': 1280, 'height': 800}, color_scheme='light', locale='de-DE' if lang == 'de' else 'en-GB')
             pg = await ctx.new_page(); errs = []
             pg.on('pageerror', lambda e: errs.append(str(e)))
