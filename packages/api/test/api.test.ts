@@ -12,6 +12,7 @@ import { createPool, migrate, type Db } from '../src/db.ts';
 import { buildApp } from '../src/server.ts';
 import { createInvite } from '../src/auth.ts';
 import { changeEmailDirect } from '../src/account.ts';
+import { noticeRecipients, sendNotice } from '../src/rundmail.ts';
 import { base32Decode, hotp, stepAt } from '../src/totp.ts';
 import type { Config } from '../src/config.ts';
 import type { Mail } from '../src/mail.ts';
@@ -461,4 +462,27 @@ test('Sync: Herunterfahren wartet nicht auf offene Live-Verbindungen', { skip },
   await Promise.race([app2.close(), new Promise((_, rej) => setTimeout(() => rej(new Error('close hängt')), 5000))]);
   assert.ok(Date.now() - t0 < 3000, 'schnell beendet');
   await res.body?.cancel().catch(() => {});
+});
+
+test('Rundmail: nur eingerichtete, nicht gesperrte Konten, je eine Mail, protokolliert', { skip }, async () => {
+  await register('rund-a@example.org');
+  await register('rund-b@example.org');
+  await register('rund-admin@example.org', 'admin');
+  await register('rund-gesperrt@example.org');
+  await db.query("UPDATE users SET locked_at = now() WHERE email = 'rund-gesperrt@example.org'");
+  await createInvite(db, cfg, 'rund-offen@example.org', 7, null, { kind: 'user' });   // Einladung nicht angenommen
+  const mine = (l: { email: string }[]) => l.map(r => r.email).filter(e => e.startsWith('rund-')).sort();   // Reihenfolge der DB hängt von der Collation ab
+  assert.deepEqual(mine(await noticeRecipients(db)), ['rund-a@example.org', 'rund-b@example.org']);
+  assert.deepEqual(mine(await noticeRecipients(db, { withAdmins: true })), ['rund-a@example.org', 'rund-admin@example.org', 'rund-b@example.org']);
+
+  const sent: Mail[] = [];
+  const rcpt = (await noticeRecipients(db)).filter(r => r.email.startsWith('rund-')).sort((a, b) => a.email < b.email ? -1 : 1);
+  const res = await sendNotice(db, { send: async m => { if (m.to === 'rund-b@example.org') throw new Error('SMTP kaputt'); sent.push(m); } }, rcpt,
+    { subject: 'Neue Adresse', paragraphs: ['Taktbuch läuft jetzt unter app.taktbuch.de.', 'Bitte <neu> anmelden.'], url: 'https://app.taktbuch.example/' });
+  assert.deepEqual(res, [{ email: 'rund-a@example.org' }, { email: 'rund-b@example.org', error: 'SMTP kaputt' }]);
+  assert.equal(sent.length, 1); assert.equal(sent[0].to, 'rund-a@example.org'); assert.equal(sent[0].subject, 'Neue Adresse');
+  assert.match(sent[0].text, /app\.taktbuch\.de/); assert.match(sent[0].html, /Bitte &lt;neu&gt; anmelden/, 'HTML maskiert');
+  assert.match(sent[0].html, /href="https:\/\/app\.taktbuch\.example\/"/);
+  const log = await db.query("SELECT email, ok FROM audit_log WHERE event = 'notice_sent' AND email LIKE 'rund-%' ORDER BY email");
+  assert.deepEqual(log.rows, [{ email: 'rund-a@example.org', ok: true }, { email: 'rund-b@example.org', ok: false }]);
 });

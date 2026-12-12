@@ -96,6 +96,16 @@ export function emailConfirmMail(to: string, link: string, minutes: number): Mai
   };
 }
 
+/** Rundmail vom Betreiber (cli.ts rundmail): Absätze als Text, Knopf zur App. */
+export function noticeMail(to: string, subject: string, paragraphs: string[], url: string): Mail {
+  const footer = 'Du bekommst diese Mail, weil du ein Konto bei Taktbuch hast. Fragen? Einfach auf diese Mail antworten.';
+  return {
+    to, subject,
+    text: `Hallo,\n\n${paragraphs.join('\n\n')}\n\nTaktbuch öffnen:\n${url}\n\n${footer}\n`,
+    html: layout(subject, paragraphs, { label: 'Taktbuch öffnen', url }, footer),
+  };
+}
+
 /** Hinweis an die bisherige Adresse, damit eine unerwünschte Änderung auffällt. */
 export function emailChangedMail(to: string, newEmail: string): Mail {
   const text = `Die E-Mail-Adresse deines Taktbuch-Kontos wurde auf ${newEmail} geändert. Anmeldung und Mails laufen ab jetzt über die neue Adresse. Falls du das nicht warst, melde dich bitte umgehend beim Betreiber.`;
