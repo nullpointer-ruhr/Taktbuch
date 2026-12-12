@@ -2,10 +2,13 @@
 //   kubectl -n taktbuch-staging exec deploy/taktbuch-app -- node packages/api/src/cli.ts invite mella@example.org
 //   kubectl -n taktbuch-staging exec deploy/taktbuch-app -- node packages/api/src/cli.ts admin taktbuch@pm.me
 //   kubectl -n taktbuch-staging exec deploy/taktbuch-app -- node packages/api/src/cli.ts change-email alt@example.org neu@example.org
+//   kubectl -n taktbuch exec deploy/taktbuch-app -- node packages/api/src/cli.ts rundmail 'Betreff' 'Absatz 1' 'Absatz 2'            (Vorschau)
+//   kubectl -n taktbuch exec deploy/taktbuch-app -- node packages/api/src/cli.ts rundmail 'Betreff' 'Absatz 1' 'Absatz 2' --senden
 import { createPool, migrate } from './db.ts';
 import { createInvite } from './auth.ts';
 import { createMailer, emailChangedMail } from './mail.ts';
 import { changeEmailDirect } from './account.ts';
+import { noticeRecipients, sendNotice } from './rundmail.ts';
 import { loadConfig } from './config.ts';
 
 const [cmd, ...args] = process.argv.slice(2);
@@ -41,8 +44,30 @@ try {
         .then(() => console.log(`Hinweis an ${r.oldEmail} verschickt.`))
         .catch(e => console.log(`Hinweis an die alte Adresse nicht verschickt: ${(e as Error).message}`));
     }
+  } else if (cmd === 'rundmail') {
+    // Texte als Argumente (nicht über stdin: kubectl exec -i reicht das Dateiende nicht zuverlässig weiter).
+    const [subject, ...paragraphs] = args.filter(a => !a.startsWith('--'));
+    if (!subject || !paragraphs.length) throw new Error("Aufruf: rundmail '<Betreff>' '<Absatz>' ['<Absatz>' ...] [--senden] [--mit-admin]");
+    const origin = process.env.PUBLIC_ORIGIN;
+    if (!origin) throw new Error('PUBLIC_ORIGIN fehlt');
+    const url = origin.replace(/\/$/, '') + '/';
+    const recipients = await noticeRecipients(db, { withAdmins: args.includes('--mit-admin') });
+    console.log(`Betreff: ${subject}\n\n${paragraphs.join('\n\n')}\n\nKnopf „Taktbuch öffnen“: ${url}\n`);
+    console.log(`${recipients.length} Empfänger (eingerichtet, nicht gesperrt${args.includes('--mit-admin') ? ', mit Admin-Konten' : ', ohne Admin-Konten'}):`);
+    for (const r of recipients) console.log('  ' + r.email);
+    if (!args.includes('--senden')) {
+      console.log('\nNur Vorschau, nichts verschickt. Zum Senden denselben Befehl mit --senden.');
+    } else {
+      const mailer = createMailer(loadConfig({ ...process.env, TOTP_KEY: process.env.TOTP_KEY || Buffer.alloc(32).toString('base64') }));
+      if (!mailer) throw new Error('Kein Mailversand eingerichtet (SMTP).');
+      const res = await sendNotice(db, mailer, recipients, { subject, paragraphs, url });
+      for (const r of res) console.log(r.error ? `  FEHLER ${r.email}: ${r.error}` : `  verschickt: ${r.email}`);
+      const bad = res.filter(r => r.error).length;
+      console.log(`${res.length - bad} verschickt, ${bad} Fehler.`);
+      if (bad) process.exitCode = 1;
+    }
   } else {
-    console.log('Befehle:\n  migrate\n  invite [email] [--days=7]   Einladung für ein Nutzerkonto\n  admin <email> [--days=7]    Einladung für ein Admin-Konto (Verwaltung, keine Stundendaten)\n  change-email <alt> <neu> [--no-mail]   Adresse direkt ändern, ohne Bestätigungslink');
+    console.log('Befehle:\n  migrate\n  invite [email] [--days=7]   Einladung für ein Nutzerkonto\n  admin <email> [--days=7]    Einladung für ein Admin-Konto (Verwaltung, keine Stundendaten)\n  change-email <alt> <neu> [--no-mail]   Adresse direkt ändern, ohne Bestätigungslink\n  rundmail <Betreff> <Absatz>... [--senden] [--mit-admin]   Mail an alle eingerichteten Nutzer (ohne --senden nur Vorschau)');
     process.exitCode = cmd ? 2 : 0;
   }
 } catch (e) {

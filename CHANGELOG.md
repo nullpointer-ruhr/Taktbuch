@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.14.1
+
+- Online, operators: new command `rundmail '<subject>' '<paragraph>' ... [--senden] [--mit-admin]` sends a notice to every set-up, unlocked account (one mail per person, with a button to the app). Without `--senden` it only shows the text and the recipients. Each mail is recorded in the audit log.
+
 ## 1.14.0
 
 - Online: Taktbuch can be installed as an app (GitHub issue #30): own icon, own window without browser bar, on Android, iOS (Safari: Share → Add to Home Screen) and desktop (Chrome, Edge). A button "Install" appears in the header when the browser offers it; the account page explains the steps per device.
