@@ -43,7 +43,7 @@ for page in pages:
     html = [a for t, a in p.tags if t == 'html']
     check(f'{rel}: lang gesetzt', html and html[0].get('lang') in ('de', 'en'))
     check(f'{rel}: Titel', p.title.strip())
-    if rel in ('index.html', 'en/index.html'):
+    if rel in ('de/index.html', 'en/index.html'):
         check(f'{rel}: Beschreibung', any(t == 'meta' and a.get('name') == 'description' and a.get('content') for t, a in p.tags))
     check(f'{rel}: kein JavaScript', not any(t == 'script' for t, _ in p.tags) and not re.search(r'\son\w+=', src))
     check(f'{rel}: keine Inline-Styles', not any(t == 'style' or 'style' in a for t, a in p.tags))

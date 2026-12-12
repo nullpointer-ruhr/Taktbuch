@@ -15,7 +15,7 @@ out = root / 'dist' / 'site'
 APP = 'https://app.taktbuch.de'
 MAIL = 'taktbuch@pm.me'
 
-PAGES = ['index.html', 'en/index.html', 'impressum/index.html', 'datenschutz/index.html', '404.html']
+PAGES = ['de/index.html', 'en/index.html', 'impressum/index.html', 'datenschutz/index.html', '404.html']
 FONTS = ['IBMPlexSans-Regular', 'IBMPlexSans-Medium', 'IBMPlexSans-SemiBold', 'IBMPlexSansCondensed-SemiBold', 'IBMPlexSansCondensed-Bold']
 SHOTS = [f'{n}-{l}.png' for n in ('heute', 'kalender', 'auswertung', 'mobil') for l in ('de', 'en')]
 
@@ -73,7 +73,7 @@ for s in SHOTS:
         missing.append(s)
 
 (out / 'robots.txt').write_text('User-agent: *\nAllow: /\nSitemap: https://www.taktbuch.de/sitemap.xml\n', encoding='utf-8')
-urls = ['https://www.taktbuch.de/', 'https://www.taktbuch.de/en/', 'https://www.taktbuch.de/impressum/', 'https://www.taktbuch.de/datenschutz/']
+urls = ['https://www.taktbuch.de/de/', 'https://www.taktbuch.de/en/', 'https://www.taktbuch.de/impressum/', 'https://www.taktbuch.de/datenschutz/']
 (out / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                  + ''.join(f'  <url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n', encoding='utf-8')
 

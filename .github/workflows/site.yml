@@ -45,6 +45,27 @@ jobs:
           push: ${{ github.event_name == 'push' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          load: true
+      - name: Image starten und prüfen (Sprachweiche, Umleitung, Kopfzeilen)
+        run: |
+          set -eu
+          docker run -d --name site -p 8080:8080 --read-only --tmpfs /tmp "$(echo '${{ steps.meta.outputs.tags }}' | head -1)"
+          for i in $(seq 1 20); do curl -fsS http://localhost:8080/healthz >/dev/null && break; sleep 0.5; done
+          loc() { curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' "$@"; }
+          t() { echo "$1 -> $2"; [ "$2" = "$3" ] || { echo "erwartet: $3"; exit 1; }; }
+          t "de-DE"   "$(loc -H 'Accept-Language: de-DE,de;q=0.9,en;q=0.8' http://localhost:8080/)" "302 http://localhost:8080/de/"
+          t "en-US"   "$(loc -H 'Accept-Language: en-US,en;q=0.9' http://localhost:8080/)"         "302 http://localhost:8080/en/"
+          t "fr"      "$(loc -H 'Accept-Language: fr-FR' http://localhost:8080/)"                  "302 http://localhost:8080/en/"
+          t "ohne"    "$(loc http://localhost:8080/)"                                              "302 http://localhost:8080/en/"
+          t "apex"    "$(loc -H 'Host: taktbuch.de' 'http://localhost:8080/de/?a=1')"              "301 https://www.taktbuch.de/de/?a=1"
+          for p in /de/ /en/ /impressum/ /datenschutz/ /site.css /fonts/OFL.txt /img/logo.svg /robots.txt; do
+            t "$p" "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:8080$p)" 200
+          done
+          t "/gibtsnicht" "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:8080/gibtsnicht)" 404
+          curl -sSI http://localhost:8080/de/ | grep -qi "^content-security-policy: default-src 'none'"
+          curl -sSI -H 'Accept-Language: de' http://localhost:8080/ | grep -qi '^vary: accept-language'
+          docker logs site 2>&1 | grep -iE 'emerg|\[error\]' && exit 1 || true
+          docker rm -f site >/dev/null
 
   screenshots:
     # in PRs immer, damit neue Screenshots ohne lokale Browser-Umgebung entstehen

@@ -20,7 +20,7 @@ async def main():
                 ctx = await b.new_context(viewport=vp, device_scale_factor=scale, color_scheme=scheme, is_mobile=name == 'handy')
                 pg = await ctx.new_page(); errs = []
                 pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
-                for path, slug in (('/', 'de'), ('/en/', 'en'), ('/impressum/', 'impressum'), ('/datenschutz/', 'datenschutz')):
+                for path, slug in (('/de/', 'de'), ('/en/', 'en'), ('/impressum/', 'impressum'), ('/datenschutz/', 'datenschutz')):
                     if scheme == 'dark' and slug in ('impressum', 'datenschutz'): continue
                     await pg.goto(base + path); await pg.wait_for_load_state('networkidle')
                     await pg.screenshot(path=str(out / f'{slug}-{name}-{scheme}.png'), full_page=True)
