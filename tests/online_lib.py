@@ -28,13 +28,14 @@ class Smtp(socketserver.StreamRequestHandler):
 sink = socketserver.ThreadingTCPServer(('127.0.0.1', 0), Smtp); sink.daemon_threads = True
 threading.Thread(target=sink.serve_forever, daemon=True).start()
 ENV['SMTP_URL'] = f'smtp://127.0.0.1:{sink.server_address[1]}'
+ENV['SELF_SIGNUP'] = 'true'
 
 def mail_link(to, key):
     for _ in range(50):
         for m in reversed(MAILS):
             if to in m['To']:
                 body = next(p.get_payload(decode=True).decode() for p in m.walk() if p.get_content_type() == 'text/plain')
-                hit = re.search(re.escape(ORIGIN) + r'/login#' + key + r'=[A-Za-z0-9_-]+', body)
+                hit = re.search(re.escape(ORIGIN) + r'/login#(?:[^\s#]*&)?' + key + r'=[A-Za-z0-9_-]+', body)
                 if hit: return hit.group(0)
         time.sleep(0.1)
     return None

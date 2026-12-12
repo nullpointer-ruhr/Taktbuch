@@ -87,6 +87,10 @@ Oben rechts schaltest du zwischen Deutsch und Englisch um. Unter Einstellungen, 
 
 ## Was ist neu
 
+### 1.15.0
+
+- Online: Neue Nutzer legen ihr Konto jetzt selbst an, über „Konto anlegen“ auf der Anmeldeseite. Eine Einladung ist nicht mehr nötig.
+
 ### 1.14.2
 
 - Handy und Tablet: Die App nutzt jetzt die Breite des Bildschirms, statt eine verkleinerte Desktop-Seite zu zeigen. Das gilt auch für die installierte App.

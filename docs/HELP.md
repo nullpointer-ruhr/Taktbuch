@@ -87,6 +87,10 @@ Switch between German and English at the top right. Under Settings, Data you fin
 
 ## What's new
 
+### 1.15.0
+
+- Online: new users now create their account themselves via “Konto anlegen” on the sign-in page. An invitation is no longer needed.
+
 ### 1.14.2
 
 - Phones and tablets: the app now uses the width of the screen instead of showing a zoomed-out desktop page. This also applies to the installed app.

@@ -170,7 +170,7 @@ test('Status: Version, Build und Datenbank', { skip }, async () => {
 });
 
 const linkFrom = (m: Mail, key: string) => {
-  const u = m.text.match(new RegExp(`${ORIGIN}/login#${key}=([A-Za-z0-9_-]+)`));
+  const u = m.text.match(new RegExp(`${ORIGIN}/login#(?:[^\\s#]*&)?${key}=([A-Za-z0-9_-]+)`));
   assert.ok(u, 'Link in der Mail'); return u![1];
 };
 
@@ -220,11 +220,53 @@ test('Passwort vergessen: Recovery-Code, Versuchsgrenze, Mail-Limit', { skip }, 
 test('Ohne Mailversand: Passwort vergessen meldet 503, Konfiguration sagt mail=false', { skip }, async () => {
   const bare = await buildApp(cfg, db, { logger: false, mailer: null });
   try {
-    assert.deepEqual((await bare.inject({ url: '/api/config' })).json(), { mail: false });
+    assert.deepEqual((await bare.inject({ url: '/api/config' })).json(), { mail: false, signup: false });
     const r = await bare.inject({ method: 'POST', url: '/api/auth/forgot', payload: { email: 'a@example.org' }, headers: { origin: ORIGIN } });
     assert.equal(r.statusCode, 503);
   } finally { await bare.close(); }
-  assert.deepEqual((await app.inject({ url: '/api/config' })).json(), { mail: true });
+  assert.deepEqual((await app.inject({ url: '/api/config' })).json(), { mail: true, signup: false });
+});
+
+test('Selbst-Registrierung: Link per Mail, keine Auskunft über bestehende Konten, Grenzen', { skip }, async () => {
+  // ausgeschaltet (Standard)
+  assert.equal((await post('/api/auth/signup', { email: 'selbst@example.org' })).statusCode, 404);
+  const box: Mail[] = [];
+  const on = await buildApp({ ...cfg, selfSignup: true, signupDailyMax: 3 }, db, { logger: false, mailer: { send: async m => { box.push(m); } } });
+  const sp = (email: string) => on.inject({ method: 'POST', url: '/api/auth/signup', payload: { email }, headers: { origin: ORIGIN, 'x-forwarded-for': '198.51.100.' + (1 + Math.floor(Math.random() * 200)) } });
+  try {
+    assert.deepEqual((await on.inject({ url: '/api/config' })).json(), { mail: true, signup: true });
+    assert.equal((await sp('kein-at')).statusCode, 400);
+
+    // neue Adresse: Mail mit Link, Adresse im Fragment vorausgefüllt
+    const r1 = await sp('Selbst@Example.org');
+    assert.equal(r1.statusCode, 200, r1.body);
+    assert.equal(box.length, 1); assert.equal(box[0].to, 'selbst@example.org'); assert.equal(box[0].subject, 'Dein Konto bei Taktbuch');
+    assert.match(box[0].text, /#to=selbst%40example\.org&invite=/);
+    const invite = linkFrom(box[0], 'invite');
+
+    // zweite Anfrage gleich danach: gleiche Antwort, aber keine zweite Mail
+    const r2 = await sp('selbst@example.org');
+    assert.equal(r2.statusCode, 200); assert.equal(r2.json().message, r1.json().message); assert.equal(box.length, 1);
+
+    // Konto mit dem Link anlegen, nur für diese Adresse
+    assert.equal((await post('/api/auth/register', { invite, email: 'andere@example.org', password: 'ein-langes-passwort' })).statusCode, 400);
+    const reg = await post('/api/auth/register', { invite, email: 'selbst@example.org', password: 'ein-langes-passwort' });
+    assert.equal(reg.statusCode, 200, reg.body); assert.equal(reg.json().next, 'setup');
+    const org = await db.query(`SELECT m.role FROM memberships m JOIN users u ON u.id = m.user_id WHERE u.email = 'selbst@example.org'`);
+    assert.equal(org.rows[0]?.role, 'owner', 'eigene Organisation');
+
+    // bestehendes Konto: gleiche Antwortform, Hinweis-Mail statt Link
+    await register('schon-da@example.org');
+    const r3 = await sp('schon-da@example.org');
+    assert.equal(r3.statusCode, 200); assert.match(r3.json().message, /schon-da@example\.org/);
+    assert.equal(box.at(-1)!.subject, 'Du hast schon ein Konto bei Taktbuch');
+    assert.doesNotMatch(box.at(-1)!.text, /invite=/);
+
+    // Tageslimit (3): eine weitere geht, dann 503
+    assert.equal((await sp('dritte@example.org')).statusCode, 200);
+    const full = await sp('vierte@example.org');
+    assert.equal(full.statusCode, 503); assert.equal(box.at(-1)!.to, 'dritte@example.org');
+  } finally { await on.close(); }
 });
 
 // ---------- Verwaltung und Konto ----------

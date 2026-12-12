@@ -5,7 +5,7 @@ WORKDIR /src
 COPY packages/site packages/site
 COPY packages/web/fonts packages/web/fonts
 COPY packages/web/brand packages/web/brand
-ARG SITE_SIGNUP=mail
+ARG SITE_SIGNUP=self
 RUN SITE_SIGNUP=$SITE_SIGNUP python3 packages/site/build.py
 
 FROM nginxinc/nginx-unprivileged:1.30-alpine

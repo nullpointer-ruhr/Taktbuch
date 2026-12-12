@@ -1,4 +1,12 @@
 {
+  "1.15.0": {
+    "de": [
+      "Online: Neue Nutzer legen ihr Konto jetzt selbst an, über „Konto anlegen“ auf der Anmeldeseite. Eine Einladung ist nicht mehr nötig."
+    ],
+    "en": [
+      "Online: new users now create their account themselves via “Konto anlegen” on the sign-in page. An invitation is no longer needed."
+    ]
+  },
   "1.14.2": {
     "de": [
       "Handy und Tablet: Die App nutzt jetzt die Breite des Bildschirms, statt eine verkleinerte Desktop-Seite zu zeigen. Das gilt auch für die installierte App."

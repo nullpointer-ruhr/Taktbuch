@@ -41,7 +41,22 @@ h1 .mark{width:30px;height:30px;vertical-align:-6px;margin-right:10px}
     <label for="lPw">Passwort</label><input id="lPw" type="password" autocomplete="current-password" required>
     <button type="submit">Weiter</button>
     <p class="hint" id="forgotWrap" hidden style="margin:14px 0 0;text-align:center"><a href="#" id="toForgot">Passwort vergessen?</a></p>
+    <p class="hint" id="signupWrap" hidden style="margin:8px 0 0;text-align:center">Noch kein Konto? <a href="#registrieren">Konto anlegen</a></p>
   </form>
+
+  <form id="fSignup" hidden>
+    <p class="hint">Gib deine E-Mail-Adresse ein. Du bekommst einen Link, über den du dein Passwort vergibst und eine Authenticator-App einrichtest.</p>
+    <label for="gEmail">E-Mail</label><input id="gEmail" type="email" autocomplete="email" required maxlength="254">
+    <p class="hint">Mit dem Anlegen des Kontos gilt die <a href="https://www.taktbuch.de/datenschutz/" target="_blank" rel="noopener">Datenschutzerklärung</a>. Taktbuch ist ein privates Projekt ohne Gewähr; sichere deine Daten regelmäßig über den Export.</p>
+    <button type="submit">Link anfordern</button>
+    <p class="hint" style="margin:14px 0 0;text-align:center">Schon ein Konto? <a href="#" class="toLogin">Anmelden</a></p>
+  </form>
+
+  <div id="signupSent" hidden>
+    <p id="signupMsg"></p>
+    <p class="hint">Der Link ist 24 Stunden gültig. Schau auch im Spam-Ordner nach.</p>
+    <p class="hint" style="text-align:center"><a href="#" class="toLogin">Zurück zur Anmeldung</a></p>
+  </div>
 
   <form id="fForgot" hidden>
     <p class="hint">Gib deine E-Mail-Adresse ein. Du bekommst einen Link, mit dem du ein neues Passwort vergibst. Dafür brauchst du zusätzlich deine Authenticator-App oder einen Recovery-Code.</p>
@@ -65,7 +80,7 @@ h1 .mark{width:30px;height:30px;vertical-align:-6px;margin-right:10px}
   </form>
 
   <form id="fRegister" hidden>
-    <p class="hint">Du wurdest eingeladen. Lege dein Konto an.</p>
+    <p class="hint">Lege dein Konto an: Passwort vergeben, danach die Authenticator-App einrichten.</p>
     <label for="rEmail">E-Mail</label><input id="rEmail" type="email" autocomplete="username" required>
     <label for="rPw">Passwort (mindestens 12 Zeichen)</label><input id="rPw" type="password" autocomplete="new-password" minlength="12" required>
     <label for="rPw2">Passwort wiederholen</label><input id="rPw2" type="password" autocomplete="new-password" minlength="12" required>
@@ -105,7 +120,7 @@ h1 .mark{width:30px;height:30px;vertical-align:-6px;margin-right:10px}
 <script>
 (() => {
   const $ = s => document.querySelector(s);
-  const forms = ['#fLogin', '#fForgot', '#forgotSent', '#fReset', '#fRegister', '#fSetup', '#fMfa', '#recovery', '#emailDone'];
+  const forms = ['#fLogin', '#fSignup', '#signupSent', '#fForgot', '#forgotSent', '#fReset', '#fRegister', '#fSetup', '#fMfa', '#recovery', '#emailDone'];
   let ticket = null;
   const show = (id, title) => { forms.forEach(f => { $(f).hidden = f !== id; }); $('#subtitle').textContent = title; $('#err').textContent = ''; const i = $(id + ' input'); if (i) i.focus(); };
   const err = m => { $('#err').textContent = m; };
@@ -158,7 +173,11 @@ h1 .mark{width:30px;height:30px;vertical-align:-6px;margin-right:10px}
     await post('/api/auth/reset', { token: resetToken, password: $('#xPw').value, code: $('#xCode').value });
     location.href = '/';
   });
-  fetch('/api/config', { credentials: 'same-origin' }).then(r => r.json()).then(c => { if (c.mail) $('#forgotWrap').hidden = false; }).catch(() => { });
+  handle('#fSignup', async () => {
+    const d = await post('/api/auth/signup', { email: $('#gEmail').value });
+    $('#signupMsg').textContent = d.message; show('#signupSent', 'Mail ist unterwegs');
+  });
+  fetch('/api/config', { credentials: 'same-origin' }).then(r => r.json()).then(c => { if (c.mail) $('#forgotWrap').hidden = false; if (c.signup) $('#signupWrap').hidden = false; }).catch(() => { });
 
   // Neue E-Mail-Adresse bestätigen (#email=...): Anmeldung nicht nötig, aber ein Klick auf den Knopf.
   // Nicht automatisch beim Laden: Link-Scanner in Firmen-Mailfiltern öffnen Links vorab und würden den Link sonst verbrauchen.
@@ -189,7 +208,8 @@ h1 .mark{width:30px;height:30px;vertical-align:-6px;margin-right:10px}
     const h = new URLSearchParams(location.hash.slice(1));
     inviteToken = h.get('invite'); resetToken = h.get('reset');
     if (h.get('email')) confirmEmail(h.get('email'));
-    else if (inviteToken) show('#fRegister', 'Konto anlegen');
+    else if (inviteToken) { if (h.get('to')) $('#rEmail').value = h.get('to'); show('#fRegister', 'Konto anlegen'); if (h.get('to')) $('#rPw').focus(); }
+    else if (location.hash === '#registrieren') show('#fSignup', 'Konto anlegen');
     else if (resetToken) show('#fReset', 'Neues Passwort vergeben');
     else show('#fLogin', 'Anmelden');
   };
