@@ -21,6 +21,10 @@ export interface Config {
   selfSignup?: boolean;
   /** Höchstens so viele Registrierungs-Mails in 24 Stunden (Schutz des Mail-Kontingents) */
   signupDailyMax?: number;
+  /** Demo-Zugang ohne Konto (DEMO=true): je Besucher eine Spielwiese, nachts um 00:00 gelöscht. Standard aus */
+  demo?: boolean;
+  /** Höchstens so viele neue Demo-Zugänge je Tag (Schutz der Datenbank) */
+  demoDailyMax?: number;
   /** SMTP-Zugang: entweder SMTP_URL (smtps://user:pass@host:465) oder SMTP_HOST/PORT/USER/PASS. Leer = kein Mailversand. */
   smtpUrl: string | null;
   smtp: { host: string; port: number; user: string; pass: string } | null;
@@ -47,6 +51,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     trustProxy: (env.TRUST_PROXY ?? 'true') === 'true',
     selfSignup: env.SELF_SIGNUP === 'true',
     signupDailyMax: Number(env.SIGNUP_DAILY_MAX ?? 50),
+    demo: env.DEMO === 'true',
+    demoDailyMax: Number(env.DEMO_DAILY_MAX ?? 500),
     smtpUrl: env.SMTP_URL || null,
     smtp: env.SMTP_HOST ? { host: env.SMTP_HOST, port: Number(env.SMTP_PORT ?? 465), user: env.SMTP_USER ?? '', pass: env.SMTP_PASS ?? '' } : null,
     mailFrom: env.MAIL_FROM || 'Taktbuch <noreply@taktbuch.de>',

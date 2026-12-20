@@ -563,7 +563,7 @@ function render() {
   if (!R) recompute();
   LOOK.apply(S.cfg);
   $('#tabs').innerHTML = TABS.map(([id, l]) => `<button class="tab" data-a="tab" data-v="${id}"${UI.tab === id ? ' aria-current="page"' : ''}>${l}</button>`).join('');
-  $('#banner').innerHTML = S.demo ? `<div class="banner"><span><b>Beispieldaten.</b> Diese Einträge sind erfunden. Lade deine Excel unter „Einstellungen“ → „Daten“, um mit deinen Zahlen zu arbeiten.</span><button class="btn sm primary" data-a="tab" data-v="daten">Excel importieren</button></div>` : '';
+  $('#banner').innerHTML = DB.sandbox ? `<div class="banner"><span><b>Demo.</b> Probier alles aus: Deine Änderungen werden gespeichert und um Mitternacht (deutsche Zeit) gelöscht. Andere Besucher sehen sie nicht.</span><a class="btn sm primary" href="/login" id="tbDemoSignup">${DB.sandbox.signup ? 'Eigenes Konto anlegen' : 'Zur Anmeldung'}</a></div>` : S.demo ? `<div class="banner"><span><b>Beispieldaten.</b> Diese Einträge sind erfunden. Unter „Einstellungen“ kannst du sie löschen und mit deinen eigenen Zeiten beginnen.</span></div>` : '';
   const v = { heute: viewHeute, woche: viewWoche, monat: viewMonat, urlaub: viewUrlaub, taet: viewTaet, auswertung: viewAuswertung, gehalt: viewGehalt, einst: viewEinst, hilfe: viewHilfe }[UI.tab];
   const sy = window.scrollY;
   /* Fokus über das Neuzeichnen retten: Wer mit Tab ins nächste Feld wechselt, während das vorige gespeichert wird,

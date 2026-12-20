@@ -42,6 +42,7 @@ h1 .mark{width:30px;height:30px;vertical-align:-6px;margin-right:10px}
     <button type="submit">Weiter</button>
     <p class="hint" id="forgotWrap" hidden style="margin:14px 0 0;text-align:center"><a href="#" id="toForgot">Passwort vergessen?</a></p>
     <p class="hint" id="signupWrap" hidden style="margin:8px 0 0;text-align:center">Noch kein Konto? <a href="#registrieren">Konto anlegen</a></p>
+    <p class="hint" id="demoWrap" hidden style="margin:8px 0 0;text-align:center"><a href="#demo">Ohne Konto ausprobieren</a></p>
   </form>
 
   <form id="fSignup" hidden>
@@ -52,6 +53,11 @@ h1 .mark{width:30px;height:30px;vertical-align:-6px;margin-right:10px}
     <p class="hint" style="margin:14px 0 0;text-align:center">Schon ein Konto? <a href="#" class="toLogin">Anmelden</a></p>
   </form>
 
+  <div id="demoStart" hidden>
+    <p id="demoMsg">Deine Demo wird vorbereitet …</p>
+    <button id="demoRetry" type="button" hidden>Erneut versuchen</button>
+    <p class="hint" style="margin:14px 0 0;text-align:center"><a href="#" class="toLogin">Zur Anmeldung</a></p>
+  </div>
   <div id="signupSent" hidden>
     <p id="signupMsg"></p>
     <p class="hint">Der Link ist 24 Stunden gültig. Schau auch im Spam-Ordner nach.</p>
@@ -120,7 +126,7 @@ h1 .mark{width:30px;height:30px;vertical-align:-6px;margin-right:10px}
 <script>
 (() => {
   const $ = s => document.querySelector(s);
-  const forms = ['#fLogin', '#fSignup', '#signupSent', '#fForgot', '#forgotSent', '#fReset', '#fRegister', '#fSetup', '#fMfa', '#recovery', '#emailDone'];
+  const forms = ['#fLogin', '#fSignup', '#demoStart', '#signupSent', '#fForgot', '#forgotSent', '#fReset', '#fRegister', '#fSetup', '#fMfa', '#recovery', '#emailDone'];
   let ticket = null;
   const show = (id, title) => { forms.forEach(f => { $(f).hidden = f !== id; }); $('#subtitle').textContent = title; $('#err').textContent = ''; const i = $(id + ' input'); if (i) i.focus(); };
   const err = m => { $('#err').textContent = m; };
@@ -177,7 +183,17 @@ h1 .mark{width:30px;height:30px;vertical-align:-6px;margin-right:10px}
     const d = await post('/api/auth/signup', { email: $('#gEmail').value });
     $('#signupMsg').textContent = d.message; show('#signupSent', 'Mail ist unterwegs');
   });
-  fetch('/api/config', { credentials: 'same-origin' }).then(r => r.json()).then(c => { if (c.mail) $('#forgotWrap').hidden = false; if (c.signup) $('#signupWrap').hidden = false; }).catch(() => { });
+  fetch('/api/config', { credentials: 'same-origin' }).then(r => r.json()).then(c => { if (c.mail) $('#forgotWrap').hidden = false; if (c.signup) $('#signupWrap').hidden = false; if (c.demo) $('#demoWrap').hidden = false; }).catch(() => { });
+
+  // Demo (#demo, Link von der Landingpage über /demo): eigene Spielwiese anlegen und gleich in die App.
+  // Erst hier per POST, damit Link-Vorschauen und Suchmaschinen beim bloßen Abruf nichts anlegen.
+  async function startDemo() {
+    show('#demoStart', 'Demo');
+    $('#demoMsg').textContent = 'Deine Demo wird vorbereitet …'; $('#demoRetry').hidden = true;
+    try { await post('/api/auth/demo', {}); location.replace('/'); }
+    catch (e) { $('#demoMsg').textContent = ''; err(e.message); $('#demoRetry').hidden = false; }
+  }
+  $('#demoRetry').addEventListener('click', startDemo);
 
   // Neue E-Mail-Adresse bestätigen (#email=...): Anmeldung nicht nötig, aber ein Klick auf den Knopf.
   // Nicht automatisch beim Laden: Link-Scanner in Firmen-Mailfiltern öffnen Links vorab und würden den Link sonst verbrauchen.
@@ -210,6 +226,7 @@ h1 .mark{width:30px;height:30px;vertical-align:-6px;margin-right:10px}
     if (h.get('email')) confirmEmail(h.get('email'));
     else if (inviteToken) { if (h.get('to')) $('#rEmail').value = h.get('to'); show('#fRegister', 'Konto anlegen'); if (h.get('to')) $('#rPw').focus(); }
     else if (location.hash === '#registrieren') show('#fSignup', 'Konto anlegen');
+    else if (location.hash === '#demo') startDemo();
     else if (resetToken) show('#fReset', 'Neues Passwort vergeben');
     else show('#fLogin', 'Anmelden');
   };

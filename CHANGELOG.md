@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.16.0
+
+- Online: live demo without an account (GitHub issue #63). With `DEMO=true`, `/demo` (linked as "Live-Demo ansehen" on the landing page) and "Ohne Konto ausprobieren" on the sign-in page sign the visitor straight in, no password or authenticator needed. Every visitor gets an own sandbox prefilled with sample data, so nobody sees what others type. Changes are saved and synced like in a real account. All demo accounts are deleted at 00:00 Europe/Berlin; "Demo beenden" deletes the own sandbox right away, and "Eigenes Konto anlegen" leads to the sign-up. Demo accounts have no account page, receive no mails, are hidden from the admin user list (shown as a count) and are capped by `DEMO_DAILY_MAX` (default 500) per day.
+- Online, operators: new command `demo-reset` deletes all demo accounts immediately.
+- The sample-data banner of a new, empty account no longer points to the Excel import (button "Excel importieren" removed); it now says the entries are made up and can be deleted under Settings. The import itself is unchanged.
+- Landing page: button "Live-Demo ansehen" in the header section; build with `SITE_DEMO=off` to hide it.
+
 ## 1.15.0
 
 - Online: self-registration. With `SELF_SIGNUP=true`, the sign-in page offers "Konto anlegen": enter an e-mail address, get a one-time link (valid 24 hours), set a password and the authenticator app. No invitation needed. The answer never reveals whether an address already has an account (an existing account gets a hint mail instead); at most one mail per address every 10 minutes and `SIGNUP_DAILY_MAX` (default 50) per day. Invitations keep working.

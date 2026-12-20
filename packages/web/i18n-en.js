@@ -49,7 +49,8 @@ window.ZW_EN = {
   'Auswertung': 'Reports', 'Gehalt': 'Salary', 'Daten': 'Data', 'Taktbuch': 'Taktbuch',
   'Bereiche': 'Sections', 'lokal': 'local', 'gespeichert': 'saved', 'speichert …': 'saving …', 'geladen': 'loaded', 'Beispiel': 'Sample', 'nur Sitzung': 'session only',
   'Zeitkonto heute': 'Time balance today', 'Zeitkonto': 'Time balance',
-  'Beispieldaten.': 'Sample data.', 'Diese Einträge sind erfunden. Lade deine Excel unter „Einstellungen“ → „Daten“, um mit deinen Zahlen zu arbeiten.': 'These entries are made up. Load your Excel under “Settings” → “Data” to work with your own numbers.',
+  'Beispieldaten.': 'Sample data.', 'Diese Einträge sind erfunden. Unter „Einstellungen“ kannst du sie löschen und mit deinen eigenen Zeiten beginnen.': 'These entries are made up. You can delete them under “Settings” and start with your own times.',
+  'Beispieldaten werden nicht gespeichert. Lösche sie unter Einstellungen, um mit deinen eigenen Zeiten zu beginnen.': 'Sample data is not saved. Delete it under Settings to start with your own times.',
   'Beispieldaten laden': 'Load sample data',
   /* Tagesarten */
   'Arbeit': 'Work', 'Urlaub halb': 'Half vacation day', 'Sonderurlaub': 'Special leave', 'Zeitausgleich': 'Time off in lieu', 'Krank': 'Sick',
@@ -252,4 +253,9 @@ window.ZW_EN = {
   /* Online: installierbare App */
   'Neue Version von Taktbuch.': 'New version of Taktbuch.', 'Neu laden, um sie zu verwenden. Deine Daten bleiben erhalten.': 'Reload to use it. Your data is kept.', 'Neu laden': 'Reload',
   'Taktbuch als App mit eigenem Fenster und Symbol installieren': 'Install Taktbuch as an app with its own window and icon',
+  /* Online: Demo-Zugang */
+  'Demo.': 'Demo.', 'Probier alles aus: Deine Änderungen werden gespeichert und um Mitternacht (deutsche Zeit) gelöscht. Andere Besucher sehen sie nicht.': 'Try everything: your changes are saved and deleted at midnight (German time). Other visitors cannot see them.',
+  'Eigenes Konto anlegen': 'Create your own account', 'Zur Anmeldung': 'Go to sign-in',
+  'Demo beenden': 'End demo', 'Demo verlassen, alle Demo-Daten werden sofort gelöscht': 'Leave the demo, all demo data is deleted right away',
+  'Die Demo wurde zurückgesetzt.': 'The demo has been reset.', 'Um Mitternacht werden alle Demo-Daten gelöscht. Starte einfach eine neue Demo.': 'All demo data is deleted at midnight. Just start a new demo.', 'Neue Demo starten': 'Start a new demo',
 };

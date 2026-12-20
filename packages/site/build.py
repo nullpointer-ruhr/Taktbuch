@@ -4,6 +4,7 @@
 Aufruf:   python3 packages/site/build.py
 Optional: SITE_SIGNUP=self   Knopf „Konto anlegen“ zur Selbst-Registrierung in der App (Standard)
           SITE_SIGNUP=mail   Knopf „Zugang anfragen“ per Mail (falls die Registrierung ausgeschaltet ist)
+          SITE_DEMO=off      ohne Knopf „Live-Demo ansehen“ (falls die App ohne DEMO=true läuft); Standard on
 
 Unabhängig vom App-Build (build.py): eigenes Image, eigene Auslieferung, damit Wartung der App die Seite nicht trifft.
 """
@@ -22,6 +23,14 @@ SHOTS = [f'{n}-{l}.png' for n in ('heute', 'kalender', 'auswertung', 'mobil', 'o
 mode = os.environ.get('SITE_SIGNUP', 'self')
 if mode not in ('mail', 'self'):
     sys.exit(f'SITE_SIGNUP={mode!r}: erlaubt sind mail und self')
+demo = os.environ.get('SITE_DEMO', 'on')
+if demo not in ('on', 'off'):
+    sys.exit(f'SITE_DEMO={demo!r}: erlaubt sind on und off')
+# Demo-Zugang der App (/demo legt je Besucher eine eigene Spielwiese an); nofollow, damit Suchmaschinen keine anlegen
+DEMO = {
+    'de': f'<a class="btn" href="{APP}/demo" rel="nofollow">Live-Demo ansehen</a>',
+    'en': f'<a class="btn" href="{APP}/demo" rel="nofollow">Try the live demo</a>',
+}
 SIGNUP = {
     'mail': {
         'de': (f'<a class="btn primary" href="mailto:{MAIL}?subject=Zugang%20zu%20Taktbuch%20Online">Zugang zu Taktbuch Online anfragen</a>',
@@ -51,6 +60,7 @@ for p in PAGES:
     lang = 'en' if p.startswith('en/') else 'de'
     hero, variant = SIGNUP[mode][lang]
     html = html.replace('<!--@@SIGNUP_HERO@@-->', hero).replace('<!--@@SIGNUP_VARIANT@@-->', variant)
+    html = html.replace('<!--@@DEMO_HERO@@-->', DEMO[lang] if demo == 'on' else '')
     assert '@@' not in html, f'{p}: Platzhalter übrig'
     (out / p).parent.mkdir(parents=True, exist_ok=True)
     (out / p).write_text(html, encoding='utf-8')
@@ -77,6 +87,6 @@ urls = ['https://www.taktbuch.de/de/', 'https://www.taktbuch.de/en/', 'https://w
 (out / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                  + ''.join(f'  <url><loc>{u}</loc></url>\n' for u in urls) + '</urlset>\n', encoding='utf-8')
 
-print(f'dist/site  Anmeldung: {mode}  CSS {asset_version}')
+print(f'dist/site  Anmeldung: {mode}  Demo: {demo}  CSS {asset_version}')
 if missing:
     print('Screenshots fehlen (tests/site_screenshots.py):', ', '.join(missing))

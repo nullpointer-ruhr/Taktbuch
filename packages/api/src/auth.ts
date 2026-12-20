@@ -10,6 +10,7 @@ import { decrypt, encrypt, normalizeRecovery, recoveryCode, sha256, token } from
 import { base32Encode, newSecret, otpauthUri, verify as verifyTotp } from './totp.ts';
 import { inviteMail, resetMail, signupExistsMail, signupMail, type Mail, type Mailer } from './mail.ts';
 import { checkSecondFactor } from './factor.ts';
+import { deleteDemoUser } from './demo.ts';
 
 export const { hash: argonHash, verify: argonVerify } = argon2;
 
@@ -209,7 +210,9 @@ export function authRoutes(app: FastifyInstance, db: Db, cfg: Config, mailer: Ma
   app.post('/api/auth/logout', async (req, reply) => {
     const s = await readSession(db, cfg, req);
     await destroySession(db, cfg, req, reply);
-    if (s) await audit(db, req, { event: 'logout', ok: true, userId: s.userId, email: s.email });
+    if (s?.demo) {   // "Demo beenden": Spielwiese sofort löschen, nicht erst um Mitternacht
+      await tx(db, async c => { await deleteDemoUser(c, s.userId); await audit(c, req, { event: 'demo_end', ok: true, email: s.email }); });
+    } else if (s) await audit(db, req, { event: 'logout', ok: true, userId: s.userId, email: s.email });
     return { ok: true };
   });
 
@@ -219,7 +222,7 @@ export function authRoutes(app: FastifyInstance, db: Db, cfg: Config, mailer: Ma
     const email = normEmail(req.body?.email);
     const u = await db.query<{ id: string; recent: string }>(
       `SELECT u.id, (SELECT count(*) FROM password_resets r WHERE r.user_id = u.id AND r.created_at > now() - interval '1 hour') AS recent
-         FROM users u WHERE u.email = $1 AND u.mfa_enabled`, [email]);
+         FROM users u WHERE u.email = $1 AND u.mfa_enabled AND NOT u.demo`, [email]);
     const user = u.rows[0];
     if (user && Number(user.recent) < 3) {   // höchstens 3 Mails pro Stunde und Konto
       const t = token();
@@ -273,7 +276,7 @@ export function authRoutes(app: FastifyInstance, db: Db, cfg: Config, mailer: Ma
   app.get('/api/me', async (req, reply) => {
     const s = await readSession(db, cfg, req);
     if (!s) return reply.code(401).send({ message: 'Nicht angemeldet' });
-    return { email: s.email, kind: s.kind, role: s.role, org: s.orgId };
+    return { email: s.email, kind: s.kind, role: s.role, org: s.orgId, demo: s.demo };
   });
 
   // 7) Zweiten Faktor in der laufenden Session erneut nachweisen (Verwaltung, sensible Konto-Aktionen)

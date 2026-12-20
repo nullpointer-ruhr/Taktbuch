@@ -80,6 +80,7 @@ header h1 .mark{width:26px;height:26px;vertical-align:-6px;margin-right:8px}
         <thead><tr><th>E-Mail</th><th>Art</th><th>Status</th><th>Angelegt</th><th>Letzte Anmeldung</th><th>Geräte</th><th></th></tr></thead>
         <tbody id="users"></tbody>
       </table></div>
+      <p class="mute" id="demoUsers" hidden></p>
       <div class="msg" id="userMsg"></div>
     </section>
 
@@ -139,6 +140,7 @@ header h1 .mark{width:26px;height:26px;vertical-align:-6px;margin-right:8px}
     const d = await api('GET', '/api/admin/overview');
     me = d.me; $('#stepup').hidden = true; $('#panel').hidden = false; startUntil(d.stepupUntil);
     const meRow = d.users.find(u => u.id === me); if (meRow) $('#who').textContent = meRow.email;
+    $('#demoUsers').hidden = !d.demoUsers; $('#demoUsers').textContent = `Dazu ${d.demoUsers} Demo-Zugang${d.demoUsers === 1 ? '' : 'e'} von heute (nicht in der Liste, werden um 00:00 Uhr gelöscht).`;
     $('#users').innerHTML = d.users.map(u => {
       const status = u.locked_at ? '<span class="tag err">gesperrt</span>' : (!u.mfa_enabled ? '<span class="tag warn">Einrichtung offen</span>' : '<span class="tag ok">aktiv</span>');
       const self = u.id === me;

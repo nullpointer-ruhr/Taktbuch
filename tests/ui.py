@@ -172,7 +172,7 @@ async def main():
         check('Hilfe deutsch', 'Hilfe zu Taktbuch' in await pg3.inner_text('#view'))
         await pg3.click('[data-a=helpBack]')
         await pg3.evaluate("()=>{localStorage.setItem('zeitwerk-seen-ver','1.10.0');showWhatsNew(true)}"); await pg3.wait_for_timeout(200)
-        check('Was ist neu nach Update', 'Neu in Taktbuch' in await pg3.inner_text('#newbanner') and 'Kalender' in await pg3.inner_text('#newbanner'))
+        check('Was ist neu nach Update', 'Neu in Taktbuch' in await pg3.inner_text('#newbanner') and 'version 1.15.0' in (await pg3.inner_text('#newbanner')).lower())   # mehrere Versionen seit 1.10.0
         await pg3.click('[data-a=whatsOk]'); check('Was ist neu: einmal, dann weg', await pg3.inner_text('#newbanner') == '' and await pg3.evaluate("()=>localStorage.getItem('zeitwerk-seen-ver')===VERSION"))
         await pg3.evaluate("()=>{showWhatsNew(true)}"); check('Kein erneutes Anzeigen', await pg3.inner_text('#newbanner') == '')
         wk = await pg3.evaluate("""()=>{ S.cfg.halbeTage=true; const k='2025-12-24'; setDay(k,{t:'',s:'',e:''}); recompute(); const a=[wkSoll(dayRow(k)),wkIst(dayRow(k))];

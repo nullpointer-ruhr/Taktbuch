@@ -11,6 +11,7 @@ import { createMailer, type Mailer } from './mail.ts';
 import { adminRoutes } from './admin.ts';
 import { accountRoutes } from './account.ts';
 import { statusRoutes } from './status.ts';
+import { demoRoutes } from './demo.ts';
 
 export async function buildApp(cfg: Config, db: Db, opts: { logger?: boolean; mailer?: Mailer | null } = {}): Promise<FastifyInstance> {
   const mailer = opts.mailer !== undefined ? opts.mailer : createMailer(cfg);
@@ -36,7 +37,9 @@ export async function buildApp(cfg: Config, db: Db, opts: { logger?: boolean; ma
   statusRoutes(app, db);   // Version, Commit, Build, DB-Zustand (öffentlich, ohne Interna)
 
   authRoutes(app, db, cfg, mailer);
-  app.get('/api/config', async () => ({ mail: !!mailer, signup: !!mailer && !!cfg.selfSignup }));   // Login-Seite: "Passwort vergessen" nur mit Mailversand
+  // Login-Seite: "Passwort vergessen" nur mit Mailversand, "Konto anlegen" nur mit Selbst-Registrierung, "Ohne Konto ausprobieren" nur mit Demo
+  app.get('/api/config', async () => ({ mail: !!mailer, signup: !!mailer && !!cfg.selfSignup, demo: !!cfg.demo }));
+  demoRoutes(app, db, cfg);
   adminRoutes(app, db, cfg, mailer);
   accountRoutes(app, db, cfg, mailer);
   kvRoutes(app, db, cfg);

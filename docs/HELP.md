@@ -87,6 +87,10 @@ Switch between German and English at the top right. Under Settings, Data you fin
 
 ## What's new
 
+### 1.16.0
+
+- Online: Taktbuch can now be tried without an account via “Try the live demo” on taktbuch.de. Every visitor gets their own sample data, which is deleted at midnight.
+
 ### 1.15.0
 
 - Online: new users now create their account themselves via “Konto anlegen” on the sign-in page. An invitation is no longer needed.
