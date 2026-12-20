@@ -4,12 +4,14 @@
 //   kubectl -n taktbuch-staging exec deploy/taktbuch-app -- node packages/api/src/cli.ts change-email alt@example.org neu@example.org
 //   kubectl -n taktbuch exec deploy/taktbuch-app -- node packages/api/src/cli.ts rundmail 'Betreff' 'Absatz 1' 'Absatz 2'            (Vorschau)
 //   kubectl -n taktbuch exec deploy/taktbuch-app -- node packages/api/src/cli.ts rundmail 'Betreff' 'Absatz 1' 'Absatz 2' --senden
+//   kubectl -n taktbuch exec deploy/taktbuch-app -- node packages/api/src/cli.ts demo-reset
 import { createPool, migrate } from './db.ts';
 import { createInvite } from './auth.ts';
 import { createMailer, emailChangedMail } from './mail.ts';
 import { changeEmailDirect } from './account.ts';
 import { noticeRecipients, sendNotice } from './rundmail.ts';
 import { loadConfig } from './config.ts';
+import { purgeDemo } from './demo.ts';
 
 const [cmd, ...args] = process.argv.slice(2);
 const url = process.env.DATABASE_URL;
@@ -66,8 +68,12 @@ try {
       console.log(`${res.length - bad} verschickt, ${bad} Fehler.`);
       if (bad) process.exitCode = 1;
     }
+  } else if (cmd === 'demo-reset') {
+    // Sonst geschieht das jede Nacht um 00:00 Uhr von selbst (DEMO=true)
+    const n = await purgeDemo(db, { all: true });
+    console.log(n === null ? 'Das Aufräumen läuft gerade auf dem Server, bitte gleich noch einmal.' : `${n} Demo-Zugänge gelöscht.`);
   } else {
-    console.log('Befehle:\n  migrate\n  invite [email] [--days=7]   Einladung für ein Nutzerkonto\n  admin <email> [--days=7]    Einladung für ein Admin-Konto (Verwaltung, keine Stundendaten)\n  change-email <alt> <neu> [--no-mail]   Adresse direkt ändern, ohne Bestätigungslink\n  rundmail <Betreff> <Absatz>... [--senden] [--mit-admin]   Mail an alle eingerichteten Nutzer (ohne --senden nur Vorschau)');
+    console.log('Befehle:\n  migrate\n  invite [email] [--days=7]   Einladung für ein Nutzerkonto\n  admin <email> [--days=7]    Einladung für ein Admin-Konto (Verwaltung, keine Stundendaten)\n  change-email <alt> <neu> [--no-mail]   Adresse direkt ändern, ohne Bestätigungslink\n  rundmail <Betreff> <Absatz>... [--senden] [--mit-admin]   Mail an alle eingerichteten Nutzer (ohne --senden nur Vorschau)\n  demo-reset   alle Demo-Zugänge sofort löschen (sonst nachts um 00:00 Uhr)');
     process.exitCode = cmd ? 2 : 0;
   }
 } catch (e) {

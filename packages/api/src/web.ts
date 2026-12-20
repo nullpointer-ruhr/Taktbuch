@@ -96,6 +96,7 @@ export function webRoutes(app: FastifyInstance, db: Db, cfg: Config) {
   app.get('/konto', async (req, reply) => {
     const s = await readSession(db, cfg, req);
     if (!s) return reply.redirect('/login');
+    if (s.demo) return reply.redirect('/');   // Demo-Zugang: kein Passwort, kein zweiter Faktor, nichts zu verwalten
     return s.kind === 'user' ? send(reply, pages.konto) : reply.redirect(home(s.kind));
   });
   app.get('/admin', async (req, reply) => {

@@ -103,6 +103,8 @@ Der Server spielt beim Start die Datenbank-Migrationen ein. Konfiguriert wird nu
 | `SESSION_DAYS` | Standard `30` |
 | `SELF_SIGNUP` | `true`: Konto selbst anlegen auf der Anmeldeseite (Link per Mail, braucht SMTP); Standard `false`, nur Einladungen |
 | `SIGNUP_DAILY_MAX` | höchstens so viele Registrierungs-Mails in 24 Stunden, Standard `50` |
+| `DEMO` | `true`: Live-Demo ohne Konto unter `/demo` (auch „Ohne Konto ausprobieren“ auf der Anmeldeseite). Jeder Besucher bekommt eine eigene Spielwiese mit Beispieldaten; alle Demo-Zugänge werden um 00:00 Uhr (Europe/Berlin) gelöscht (sofort mit `cli.ts demo-reset`); Standard `false` |
+| `DEMO_DAILY_MAX` | höchstens so viele neue Demo-Zugänge pro Tag, Standard `500` |
 | `SMTP_URL` oder `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Mailversand; ohne ihn keine Mails (Einladungslinks werden stattdessen angezeigt, „Passwort vergessen“ ist aus) |
 | `MAIL_FROM`, `MAIL_REPLY_TO` | Absender und Antwortadresse |
 

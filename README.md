@@ -103,6 +103,8 @@ The server applies database migrations on start. Configuration is done with envi
 | `SESSION_DAYS` | default `30` |
 | `SELF_SIGNUP` | `true`: anyone can create an account on the sign-in page (link by mail, needs SMTP); default `false`, invitations only |
 | `SIGNUP_DAILY_MAX` | at most this many sign-up mails per 24 hours, default `50` |
+| `DEMO` | `true`: live demo without an account at `/demo` (also "Ohne Konto ausprobieren" on the sign-in page). Each visitor gets an own sandbox with sample data; all demo accounts are deleted at 00:00 Europe/Berlin (or now with `cli.ts demo-reset`); default `false` |
+| `DEMO_DAILY_MAX` | at most this many new demo sandboxes per day, default `500` |
 | `SMTP_URL` or `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | mail delivery; without it no mails (invitation links are shown instead, "Forgot password" is off) |
 | `MAIL_FROM`, `MAIL_REPLY_TO` | sender and reply address |
 

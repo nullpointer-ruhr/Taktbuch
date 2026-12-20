@@ -24,16 +24,17 @@ export function adminRoutes(app: FastifyInstance, db: Db, cfg: Config, mailer: M
 
   app.get('/api/admin/overview', async (req, reply) => {
     const s = await admin(req, reply); if (!s) return reply;
-    const [invites, users] = await Promise.all([
+    const [invites, users, demo] = await Promise.all([
       db.query(`SELECT id, email, kind, created_at, expires_at, used_at, revoked_at,
                        CASE WHEN revoked_at IS NOT NULL THEN 'zurückgezogen' WHEN used_at IS NOT NULL THEN 'angenommen'
                             WHEN expires_at < now() THEN 'abgelaufen' ELSE 'offen' END AS status
                   FROM invites ORDER BY created_at DESC LIMIT 50`),
       db.query(`SELECT u.id, u.email, u.kind, u.created_at, u.last_login_at, u.mfa_enabled, u.locked_at,
                        (SELECT count(*)::int FROM sessions s WHERE s.user_id = u.id AND s.expires_at > now()) AS sessions
-                  FROM users u ORDER BY u.kind DESC, u.email`),
+                  FROM users u WHERE NOT u.demo ORDER BY u.kind DESC, u.email`),
+      db.query<{ n: number }>('SELECT count(*)::int AS n FROM users WHERE demo'),   // Demo-Zugänge nur als Zahl, nicht in der Liste
     ]);
-    return { me: s.userId, stepupUntil: new Date(s.mfaAt.getTime() + STEPUP_MINUTES * 60_000), invites: invites.rows, users: users.rows };
+    return { me: s.userId, stepupUntil: new Date(s.mfaAt.getTime() + STEPUP_MINUTES * 60_000), invites: invites.rows, users: users.rows, demoUsers: demo.rows[0].n };
   });
 
   app.get('/api/admin/audit', async (req: FastifyRequest<{ Querystring: { limit?: string } }>, reply) => {

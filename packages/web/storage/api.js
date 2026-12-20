@@ -6,11 +6,15 @@
      übertragen. Ist der Server weg, versucht es die App selbst wieder; nichts geht beim Neuladen verloren.
    - Ein Live-Kanal (Server-Sent Events) meldet Änderungen anderer Geräte; die App aktualisiert sich selbst.
    - Gleicher Datensatz auf zwei Geräten geändert: die zuletzt übertragene Änderung gilt.
-   Zugriff auf den App-Zustand (S, recompute, render, saveTimer, newId, DEFAULT_CFG) erst zur Laufzeit. */
+   - Demo-Zugang (sandbox): leeres Konto bekommt die Beispieldaten als echte, gespeicherte Daten; nachts löscht der Server alles.
+   Zugriff auf den App-Zustand (S, recompute, render, saveTimer, newId, DEFAULT_CFG, makeDemo) erst zur Laufzeit. */
 const DB = (() => {
   const COLLS = { cfg: 'cfg', day: 'days', pay: 'pay' };   // act liegt als Liste in S.acts
   let org = null, idb = null, rev = 0, booted = null, busy = false, pulling = false, repull = false;
   let retryT = null, retryN = 0, es = null, state = 'ok', demo = false;
+  let sandbox = null;          // Demo-Zugang: { signup: Selbst-Registrierung möglich }, sonst null
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { } };
   const rec = new Map();       // vom Server bestätigter Stand: Schlüssel "coll:id" -> JSON-Text
   const pending = new Map();   // noch nicht übertragen: Schlüssel -> JSON-Text oder null (gelöscht)
   let snap = new Map();        // was die App zuletzt hatte (Vergleichsbasis für Änderungen)
@@ -74,7 +78,7 @@ const DB = (() => {
     offline: 'Keine Verbindung zum Server. Änderungen sind in diesem Browser gesichert und werden automatisch übertragen.',
     auth: 'Die Anmeldung ist abgelaufen. Änderungen sind in diesem Browser gesichert und werden nach der Anmeldung übertragen.',
     error: 'Der Server hat Änderungen abgelehnt. Sie bleiben in diesem Browser gesichert, die App versucht es weiter.',
-    demo: 'Beispieldaten werden nicht gespeichert. Importiere deine Daten unter Einstellungen.'
+    demo: 'Beispieldaten werden nicht gespeichert. Lösche sie unter Einstellungen, um mit deinen eigenen Zeiten zu beginnen.'
   };
   function status(st) {
     state = st;
@@ -88,13 +92,17 @@ const DB = (() => {
     el.dataset.state = st; el.title = TIP[st]; el.querySelector('span').textContent = TEXT[st];
     const b = document.querySelector('#tbSave');
     if (st === 'auth') {
-      if (!b) { const a = document.querySelector('#banner'); if (a) a.insertAdjacentHTML('beforebegin', '<div id="tbSave"><div class="banner"><span><b>Anmeldung abgelaufen.</b> Deine Änderungen sind in diesem Browser gesichert und werden nach der Anmeldung übertragen.</span><a class="btn sm primary" href="/login">Anmelden</a></div></div>'); }
+      const html = sandbox
+        ? '<div class="banner"><span><b>Die Demo wurde zurückgesetzt.</b> Um Mitternacht werden alle Demo-Daten gelöscht. Starte einfach eine neue Demo.</span><a class="btn sm primary" href="/login#demo">Neue Demo starten</a></div>'
+        : '<div class="banner"><span><b>Anmeldung abgelaufen.</b> Deine Änderungen sind in diesem Browser gesichert und werden nach der Anmeldung übertragen.</span><a class="btn sm primary" href="/login">Anmelden</a></div>';
+      if (!b) { const a = document.querySelector('#banner'); if (a) a.insertAdjacentHTML('beforebegin', '<div id="tbSave">' + html + '</div>'); }
     } else if (b) b.remove();
   }
   const settle = () => status(demo ? 'demo' : pending.size ? (navigator.onLine === false ? 'offline' : 'busy') : 'ok');
 
   /* ---------- Netz ---------- */
-  const toLogin = () => { location.href = '/login'; return new Promise(() => { }); };
+  // Demo-Zugang abgelaufen (nächtliches Zurücksetzen): gleich eine neue Demo statt der Anmeldeseite
+  const toLogin = () => { location.href = lsGet('tb-demo') ? '/login#demo' : '/login'; return new Promise(() => { }); };
   const halt = msg => {
     const v = document.querySelector('#view');
     if (v) v.innerHTML = '<section class="card" style="max-width:640px;margin:40px auto"><h3>Daten konnten nicht geladen werden</h3><p class="hint">' + msg + '</p><p><button class="btn primary" id="tbRetry">Erneut versuchen</button></p></section>';
@@ -220,7 +228,13 @@ const DB = (() => {
       if (r.ok) me = await r.json();
     } catch (e) { }
     const kb = document.querySelector('#tbKonto');
-    if (me && kb) { kb.textContent = me.email; kb.title = 'Konto von ' + me.email + ': Passwort, Geräte, Export'; }
+    if (me && me.demo) await startSandbox(kb);
+    else if (me && kb) { kb.textContent = me.email; kb.title = 'Konto von ' + me.email + ': Passwort, Geräte, Export'; }
+    if (me) {
+      const prev = lsGet('tb-org');   // vorherige Demo in diesem Browser: lokale Kopie wegräumen
+      if (prev && prev !== me.org && lsGet('tb-demo') === prev) try { indexedDB.deleteDatabase(idbName(prev)); } catch (e) { }
+      lsSet('tb-demo', me.demo ? me.org : null);
+    }
     try { org = me ? me.org : localStorage.getItem('tb-org'); if (me) localStorage.setItem('tb-org', me.org); } catch (e) { org = me && me.org; }
     if (!org) return halt('Keine Verbindung zum Server. Bitte Internetverbindung prüfen.');
     try {
@@ -243,9 +257,37 @@ const DB = (() => {
     }
     const m = merged();
     setTimeout(() => { live(); flush(); if (state !== 'offline' && state !== 'error') settle(); }, 0);
+    if (!m.size && sandbox) return seedSandbox();
     if (!m.size) { demo = true; return undefined; }
     snap = m;
     return JSON.stringify(fromMap(m));
+  }
+
+  /* ---------- Demo-Zugang ---------- */
+  async function startSandbox(kb) {
+    sandbox = { signup: false };
+    try { const c = await (await fetch('/api/config', { credentials: 'same-origin', cache: 'no-store' })).json(); sandbox.signup = !!c.signup; } catch (e) { }
+    if (kb) kb.remove();   // keine Kontoeinstellungen in der Demo
+    const lo = document.querySelector('#tbLogout'); if (lo) { lo.textContent = 'Demo beenden'; lo.title = 'Demo verlassen, alle Demo-Daten werden sofort gelöscht'; }
+    document.addEventListener('click', async ev => {   // Knopf im Hinweis (wird bei jedem render() neu gezeichnet)
+      if (!ev.target.closest || !ev.target.closest('#tbDemoSignup')) return;
+      ev.preventDefault(); await leave(sandbox.signup ? '/login#registrieren' : '/login');
+    });
+  }
+  /** Leere Demo: Beispieldaten als echte Daten anlegen und übertragen, damit Änderungen gespeichert und abgeglichen werden. */
+  async function seedSandbox() {
+    makeDemo(); S.demo = false;
+    const now = toMap(S), ops = [];
+    for (const [k, j] of now) { pending.set(k, j); ops.push(['pending', k, j]); }
+    snap = now;
+    await idbWrite(ops);
+    return JSON.stringify(S);
+  }
+  /** Abmelden (bei der Demo: Spielwiese löschen) und weiter zu url. */
+  async function leave(url) {
+    if (!(await DB.forget())) return;
+    try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { }
+    location.href = url;
   }
 
   window.addEventListener('online', () => { retryN = 0; flush(); pull(); });
@@ -262,7 +304,8 @@ const DB = (() => {
     },
     async set(k, v) {
       if (k !== 'state') return true;
-      if (S.demo) { demo = true; status('demo'); return true; }
+      if (S.demo && !sandbox) { demo = true; status('demo'); return true; }
+      if (S.demo) S.demo = false;   // Demo-Zugang: auch neu geladene Beispieldaten werden gespeichert
       demo = false;
       const now = toMap(S), ops = [];
       for (const [key, j] of now) if (snap.get(key) !== j) { pending.set(key, j); ops.push(['pending', key, j]); }
@@ -275,10 +318,13 @@ const DB = (() => {
       return true;
     },
     saved() { },
+    /** Demo-Zugang? Dann zeigt die App statt des Beispieldaten-Hinweises den Demo-Hinweis. */
+    get sandbox() { return sandbox; },
+    leave,
     /** Abmelden: lokale Kopie löschen. Gibt false zurück, wenn noch nicht Übertragenes verloren ginge und abgebrochen wurde. */
     async forget() {
-      if (pending.size && !confirm('Einige Änderungen sind noch nicht auf dem Server und gehen beim Abmelden verloren. Trotzdem abmelden?')) return false;
-      try { if (idb) idb.close(); indexedDB.deleteDatabase(idbName(org)); localStorage.removeItem('tb-org'); } catch (e) { }
+      if (pending.size && !sandbox && !confirm('Einige Änderungen sind noch nicht auf dem Server und gehen beim Abmelden verloren. Trotzdem abmelden?')) return false;
+      try { if (idb) idb.close(); indexedDB.deleteDatabase(idbName(org)); localStorage.removeItem('tb-org'); localStorage.removeItem('tb-demo'); } catch (e) { }
       await PWA.forget();
       return true;
     },
@@ -304,11 +350,7 @@ const DB = (() => {
   const help = document.querySelector('#helpBtn');
   if (help && !document.querySelector('#tbLogout')) {
     help.insertAdjacentHTML('afterend', '<a class="btn sm" id="tbKonto" href="/konto">Konto</a><button class="btn sm" id="tbLogout">Abmelden</button>');
-    document.querySelector('#tbLogout').addEventListener('click', async () => {
-      if (!(await DB.forget())) return;
-      try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) { }
-      location.href = '/login';
-    });
+    document.querySelector('#tbLogout').addEventListener('click', () => DB.leave('/login'));
   }
 })();
 

@@ -13,6 +13,7 @@ import { buildApp } from '../src/server.ts';
 import { createInvite } from '../src/auth.ts';
 import { changeEmailDirect } from '../src/account.ts';
 import { noticeRecipients, sendNotice } from '../src/rundmail.ts';
+import { purgeDemo } from '../src/demo.ts';
 import { base32Decode, hotp, stepAt } from '../src/totp.ts';
 import type { Config } from '../src/config.ts';
 import type { Mail } from '../src/mail.ts';
@@ -220,11 +221,11 @@ test('Passwort vergessen: Recovery-Code, Versuchsgrenze, Mail-Limit', { skip }, 
 test('Ohne Mailversand: Passwort vergessen meldet 503, Konfiguration sagt mail=false', { skip }, async () => {
   const bare = await buildApp(cfg, db, { logger: false, mailer: null });
   try {
-    assert.deepEqual((await bare.inject({ url: '/api/config' })).json(), { mail: false, signup: false });
+    assert.deepEqual((await bare.inject({ url: '/api/config' })).json(), { mail: false, signup: false, demo: false });
     const r = await bare.inject({ method: 'POST', url: '/api/auth/forgot', payload: { email: 'a@example.org' }, headers: { origin: ORIGIN } });
     assert.equal(r.statusCode, 503);
   } finally { await bare.close(); }
-  assert.deepEqual((await app.inject({ url: '/api/config' })).json(), { mail: true, signup: false });
+  assert.deepEqual((await app.inject({ url: '/api/config' })).json(), { mail: true, signup: false, demo: false });
 });
 
 test('Selbst-Registrierung: Link per Mail, keine Auskunft über bestehende Konten, Grenzen', { skip }, async () => {
@@ -234,7 +235,7 @@ test('Selbst-Registrierung: Link per Mail, keine Auskunft über bestehende Konte
   const on = await buildApp({ ...cfg, selfSignup: true, signupDailyMax: 3 }, db, { logger: false, mailer: { send: async m => { box.push(m); } } });
   const sp = (email: string) => on.inject({ method: 'POST', url: '/api/auth/signup', payload: { email }, headers: { origin: ORIGIN, 'x-forwarded-for': '198.51.100.' + (1 + Math.floor(Math.random() * 200)) } });
   try {
-    assert.deepEqual((await on.inject({ url: '/api/config' })).json(), { mail: true, signup: true });
+    assert.deepEqual((await on.inject({ url: '/api/config' })).json(), { mail: true, signup: true, demo: false });
     assert.equal((await sp('kein-at')).statusCode, 400);
 
     // neue Adresse: Mail mit Link, Adresse im Fragment vorausgefüllt
@@ -528,3 +529,76 @@ test('Rundmail: nur eingerichtete, nicht gesperrte Konten, je eine Mail, protoko
   const log = await db.query("SELECT email, ok FROM audit_log WHERE event = 'notice_sent' AND email LIKE 'rund-%' ORDER BY email");
   assert.deepEqual(log.rows, [{ email: 'rund-a@example.org', ok: true }, { email: 'rund-b@example.org', ok: false }]);
 });
+
+test('Demo: eigene Spielwiese je Besucher, keine Kontoeinstellungen, Ende löscht sofort, nachts alles weg', { skip }, async () => {
+  // ausgeschaltet (Standard)
+  assert.equal((await post('/api/auth/demo', {})).statusCode, 404);
+  const on = await buildApp({ ...cfg, demo: true, demoDailyMax: 3 }, db, { logger: false, mailer: null });
+  const ip = () => '198.51.100.' + (1 + Math.floor(Math.random() * 200));
+  const start = async () => {
+    const r = await on.inject({ method: 'POST', url: '/api/auth/demo', payload: {}, headers: { origin: ORIGIN, 'x-forwarded-for': ip() } });
+    return r;
+  };
+  try {
+    assert.equal((await on.inject({ url: '/api/config' })).json().demo, true);
+    const g = await on.inject({ url: '/demo' });
+    assert.equal(g.statusCode, 302); assert.equal(g.headers.location, '/login#demo', 'GET legt nichts an, Anmeldeseite startet per POST');
+    const n0 = (await db.query<{ n: number }>('SELECT count(*)::int AS n FROM users WHERE demo')).rows[0].n;
+    assert.equal(n0, 0);
+
+    const a = await start(); assert.equal(a.statusCode, 200, a.body);
+    const ca = cookieOf(a);
+    const b = await start(); const cb = cookieOf(b);
+    const me = (await on.inject({ url: '/api/me', headers: { cookie: ca } })).json();
+    assert.equal(me.demo, true); assert.equal(me.kind, 'user'); assert.match(me.email, /^demo-[0-9a-f]{16}@demo\.invalid$/);
+    const meB = (await on.inject({ url: '/api/me', headers: { cookie: cb } })).json();
+    assert.notEqual(me.org, meB.org, 'jede Demo hat eigene Daten');
+
+    // schon angemeldet: keine zweite Spielwiese
+    const again = await on.inject({ method: 'POST', url: '/api/auth/demo', payload: {}, headers: { origin: ORIGIN, cookie: ca } });
+    assert.equal(again.statusCode, 200); assert.equal(again.headers['set-cookie'], undefined);
+
+    // Daten speichern und trennen
+    const put = await on.inject({ method: 'POST', url: '/api/sync', payload: { changes: [{ c: 'day', id: '2026-12-01', v: { s: '08:00', e: '16:00' } }] }, headers: { origin: ORIGIN, cookie: ca } });
+    assert.equal(put.statusCode, 200, put.body);
+    assert.equal((await on.inject({ url: '/api/sync?since=0', headers: { cookie: ca } })).json().changes.length, 1);
+    assert.equal((await on.inject({ url: '/api/sync?since=0', headers: { cookie: cb } })).json().changes.length, 0);
+
+    // keine Kontoeinstellungen, kein Login mit Passwort, keine Mails
+    assert.equal((await on.inject({ url: '/konto', headers: { cookie: ca } })).headers.location, '/');
+    assert.equal((await on.inject({ url: '/api/account', headers: { cookie: ca } })).statusCode, 403);
+    assert.equal((await on.inject({ method: 'POST', url: '/api/account/delete', payload: { confirm: 'LÖSCHEN' }, headers: { origin: ORIGIN, cookie: ca } })).statusCode, 403);
+    assert.equal((await post('/api/auth/login', { email: me.email, password: '!' })).statusCode, 401);
+    assert.ok(!(await noticeRecipients(db, { withAdmins: true })).some(r => r.email.endsWith('@demo.invalid')), 'keine Rundmail an Demo-Zugänge');
+
+    // Tageslimit (3): a, b und c, dann Schluss
+    const c = await start(); assert.equal(c.statusCode, 200);
+    const d = await start(); assert.equal(d.statusCode, 503);
+
+    // Demo beenden: Konto und Daten sofort weg
+    const out = await on.inject({ method: 'POST', url: '/api/auth/logout', payload: {}, headers: { origin: ORIGIN, cookie: cb } });
+    assert.equal(out.statusCode, 200);
+    assert.equal((await db.query('SELECT 1 FROM users WHERE email = $1', [meB.email])).rowCount, 0);
+    assert.equal((await db.query('SELECT 1 FROM organizations WHERE id = $1', [meB.org])).rowCount, 0);
+
+    // nachts: nur Demo-Zugänge von vor 00:00 Uhr (deutsche Zeit) werden gelöscht, echte Konten bleiben
+    await register('demo-nachbar@example.org');
+    assert.equal(await purgeDemo(db), 0, 'heute angelegte bleiben bis Mitternacht');
+    await db.query(`UPDATE users SET created_at = now() - interval '1 day' WHERE email = $1`, [me.email]);
+    assert.equal(await purgeDemo(db), 1);
+    assert.equal((await on.inject({ url: '/api/me', headers: { cookie: ca } })).statusCode, 401, 'Session ist mit dem Konto weg');
+    assert.equal((await db.query('SELECT 1 FROM organizations WHERE id = $1', [me.org])).rowCount, 0);
+    await withOrgCount(me.org, 0);
+    assert.equal((await db.query("SELECT 1 FROM users WHERE email = 'demo-nachbar@example.org'")).rowCount, 1);
+    assert.equal(await purgeDemo(db, { all: true }), 1, 'Rest (Demo c) auf Wunsch sofort');
+  } finally { await on.close(); }
+});
+
+async function withOrgCount(orgId: string, n: number) {
+  const c = await db.connect();
+  try {
+    await c.query('BEGIN'); await c.query("SELECT set_config('app.org_id', $1, true)", [orgId]);
+    assert.equal((await c.query('SELECT 1 FROM records WHERE org_id = $1', [orgId])).rowCount, n, 'Datensätze gelöscht');
+    await c.query('ROLLBACK');
+  } finally { c.release(); }
+}

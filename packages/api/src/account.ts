@@ -43,6 +43,7 @@ export function accountRoutes(app: FastifyInstance, db: Db, cfg: Config, mailer:
     const s = await readSession(db, cfg, req);
     if (!s) { reply.code(401).send({ message: 'Nicht angemeldet' }); return null; }
     if (s.kind !== 'user' || !s.orgId) { reply.code(403).send({ message: 'Nur für Nutzerkonten.' }); return null; }
+    if (s.demo) { reply.code(403).send({ message: 'Im Demo-Zugang gibt es keine Kontoeinstellungen.' }); return null; }
     return s as SessionUser & { orgId: string };
   };
 

@@ -87,6 +87,10 @@ Oben rechts schaltest du zwischen Deutsch und Englisch um. Unter Einstellungen, 
 
 ## Was ist neu
 
+### 1.16.0
+
+- Online: Taktbuch lässt sich jetzt ohne Konto ausprobieren, über „Live-Demo ansehen“ auf taktbuch.de. Jeder Besucher bekommt eigene Beispieldaten, die um Mitternacht gelöscht werden.
+
 ### 1.15.0
 
 - Online: Neue Nutzer legen ihr Konto jetzt selbst an, über „Konto anlegen“ auf der Anmeldeseite. Eine Einladung ist nicht mehr nötig.

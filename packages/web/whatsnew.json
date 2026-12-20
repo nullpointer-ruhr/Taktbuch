@@ -1,4 +1,12 @@
 {
+  "1.16.0": {
+    "de": [
+      "Online: Taktbuch lässt sich jetzt ohne Konto ausprobieren, über „Live-Demo ansehen“ auf taktbuch.de. Jeder Besucher bekommt eigene Beispieldaten, die um Mitternacht gelöscht werden."
+    ],
+    "en": [
+      "Online: Taktbuch can now be tried without an account via “Try the live demo” on taktbuch.de. Every visitor gets their own sample data, which is deleted at midnight."
+    ]
+  },
   "1.15.0": {
     "de": [
       "Online: Neue Nutzer legen ihr Konto jetzt selbst an, über „Konto anlegen“ auf der Anmeldeseite. Eine Einladung ist nicht mehr nötig."

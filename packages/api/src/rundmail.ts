@@ -4,10 +4,10 @@ import type { Mailer } from './mail.ts';
 import { noticeMail } from './mail.ts';
 import { audit } from './audit.ts';
 
-/** Empfänger: Konten mit fertig eingerichtetem zweiten Faktor, nicht gesperrt; Admin-Konten nur auf Wunsch. */
+/** Empfänger: Konten mit fertig eingerichtetem zweiten Faktor, nicht gesperrt, keine Demo-Zugänge; Admin-Konten nur auf Wunsch. */
 export async function noticeRecipients(db: Db, opts: { withAdmins?: boolean } = {}): Promise<{ id: string; email: string }[]> {
   const r = await db.query<{ id: string; email: string }>(
-    `SELECT id, email FROM users WHERE mfa_enabled AND locked_at IS NULL AND ($1 OR kind = 'user') ORDER BY email`,
+    `SELECT id, email FROM users WHERE mfa_enabled AND locked_at IS NULL AND NOT demo AND ($1 OR kind = 'user') ORDER BY email`,
     [!!opts.withAdmins]
   );
   return r.rows;
